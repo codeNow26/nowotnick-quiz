@@ -85,45 +85,27 @@ export function Board({
 
   const cols = categories.length;
 
-  const manyCategories = cols >= 8;
-  const veryManyCategories = cols >= 10;
 
   return (
     <div
       role="region"
       aria-label="Quiz-Spielfeld, bei Bedarf seitlich scrollen"
       tabIndex={0}
-      className="quiz-board-viewport overflow-x-auto overscroll-x-contain rounded-2xl p-2 -m-2 focus-visible:outline-2 focus-visible:outline-primary"
+      className="quiz-board-viewport quiz-adaptive-board overscroll-x-contain rounded-2xl focus-visible:outline-2 focus-visible:outline-primary"
+      style={{ "--quiz-columns": cols, "--quiz-rows": questionRows } as CSSProperties}
     >
     <div
-      className={
-        veryManyCategories
-          ? "grid gap-1.5 md:gap-2"
-          : "grid gap-2 md:gap-3"
-      }
-      style={{
-        gridTemplateColumns: `repeat(${cols}, minmax(9rem, 1fr))`,
-      }}
+      className="quiz-board-grid"
     >
       {/* Kategorien */}
       {categories.map((cat, categoryIndex) => (
         <div
           key={`${cat.name}-${categoryIndex}`}
+          title={cat.name}
           className={`
             quiz-category-card relative overflow-hidden
             rounded-2xl
-            ${
-              manyCategories
-                ? "min-h-20 md:min-h-28"
-                : "min-h-16 md:min-h-24"
-            }
-            ${
-              veryManyCategories
-                ? "px-1 md:px-2"
-                : manyCategories
-                  ? "px-1.5 md:px-3"
-                  : "px-2 md:px-4"
-            }
+            quiz-adaptive-category
             flex items-center justify-center
             text-center
             border border-primary/20
@@ -164,10 +146,10 @@ export function Board({
             lang="de"
             className="
               relative z-10 block w-full min-w-0
-              font-sans font-bold text-base md:text-lg
+              quiz-adaptive-category-label font-sans font-bold
               text-foreground text-center leading-snug
               whitespace-normal break-normal hyphens-auto
-              [overflow-wrap:break-word] py-3
+              [overflow-wrap:anywhere]
             "
           >
             {cat.name}
@@ -213,7 +195,7 @@ export function Board({
                 quiz-question-card group ${!done && !isRandomizing ? "quiz-card-active" : ""}
                 relative
                 overflow-hidden
-                min-h-16 md:min-h-24
+                quiz-adaptive-question
                 rounded-2xl
                 border
                 font-display
@@ -316,7 +298,7 @@ export function Board({
               <span
                 className={`
                   relative z-10 ${!done && !highlighted ? "quiz-point-value" : ""}
-                  text-xl sm:text-2xl md:text-[2rem]
+                  quiz-adaptive-points
                   tracking-tight
                   transition-[color,transform]
                   duration-500

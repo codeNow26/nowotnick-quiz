@@ -1454,7 +1454,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         )[0]
       : null;
   return (
-    <div ref={gameStageRef} className={`relative isolate min-h-screen p-3 md:p-6 mx-auto ${gameEntering ? "quiz-game-launching" : ""} ${categories.length >= 8 ? "max-w-[1920px]" : "max-w-7xl"}`}>
+    <div ref={gameStageRef} className={`quiz-game-layout relative isolate mx-auto ${gameEntering ? "quiz-game-launching" : ""}`}>
       <div ref={ambientEventRef} aria-hidden="true" className="quiz-ambient-event" />
       <ConfirmResetDialog
         open={confirmResetOpen}
@@ -1479,13 +1479,9 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         />
       )}
       {ceremonyOpen && <AwardCeremony players={players} onDismiss={() => setCeremonyOpen(false)} />}
-      <div className="relative z-50 mb-3 flex items-center justify-end gap-2 lg:fixed lg:top-4 lg:right-4 lg:mb-0">
-        <FullscreenButton compact />
-        <MusicControls />
-      </div>
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 md:mb-6 lg:pr-40">
+      <header className="quiz-game-header">
         <h1
-          className="quiz-title font-display text-3xl md:text-5xl text-foreground tracking-tight uppercase"
+          className="quiz-title quiz-game-title font-display text-foreground tracking-tight uppercase"
           style={{
             textShadow:
               "0 0 30px oklch(0.55 0.24 278 / 0.6)",
@@ -1493,7 +1489,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         >
           {gameBoard?.title ?? meta.title}
         </h1>
-        <div className="flex flex-wrap gap-2">
+        <div className="quiz-game-navigation flex flex-wrap items-center gap-2">
           {!testSession && <Button type="button" variant="outline" onClick={() => void returnToQuizSelection()} disabled={isRandomizing || endingGame} className="glass text-foreground hover:bg-white/15 border-white/15 rounded-xl">Zur Quiz-Auswahl</Button>}
           {testSession && (
             <Button
@@ -1520,8 +1516,12 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             Neues Spiel
           </Button>
         </div>
+        <div className="quiz-game-tools relative z-50 flex items-center justify-end gap-2">
+          <FullscreenButton compact />
+          <MusicControls />
+        </div>
       </header>
-      <div className="mb-4 md:mb-6">
+      <div className="quiz-game-scores">
         <ScoreBoard
   players={players}
   scorePopups={scorePopups}
@@ -1593,13 +1593,13 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           })
         }
       />
-      <div className="mt-4 flex justify-center md:mt-5">
+      <div className="quiz-game-footer flex justify-center">
         <Button
           type="button"
           variant="outline"
           onClick={selectRandomQuestion}
           disabled={allAnswered || isRandomizing || endingGame || gameEntering}
-          className={`glass h-10 rounded-xl border-white/15 px-5 text-foreground hover:border-primary/60 hover:bg-primary/15 hover:text-foreground ${isRandomizing ? "animate-pulse" : ""}`}
+          className={`quiz-random-button glass rounded-xl border-white/15 px-5 text-foreground hover:border-primary/60 hover:bg-primary/15 hover:text-foreground ${isRandomizing ? "animate-pulse" : ""}`}
         >
           <Dices className={`h-4 w-4 ${isRandomizing ? "animate-spin" : ""}`} aria-hidden="true" />
           {isRandomizing ? "Würfelt..." : "Zufallsfrage"}

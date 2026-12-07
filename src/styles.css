@@ -1005,3 +1005,111 @@ html.quiz-launch-scroll-lock body {
   .benni-show-caption { animation: benni-show-caption-still 2800ms linear both; }
   @keyframes benni-show-caption-still { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
 }
+
+
+/* The playing stage owns the viewport. Only the board grows/shrinks; controls
+   and scores keep their natural size. No browser zoom or fixed 144px columns. */
+.quiz-game-layout {
+  --stage-gap: clamp(8px, 1.4dvh, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--stage-gap);
+  width: 100%;
+  max-width: 2400px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(10px, 1.6dvh, 24px) clamp(12px, 2.2vw, 40px);
+}
+.quiz-game-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  flex: none;
+}
+.quiz-game-title {
+  min-width: 0;
+  font-size: clamp(1.35rem, 3.2vw, 3.1rem);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.quiz-game-navigation { grid-row: 2; grid-column: 1 / -1; }
+.quiz-game-tools { grid-column: 2; grid-row: 1; }
+.quiz-game-scores, .quiz-game-footer { flex: none; min-width: 0; }
+.quiz-adaptive-board {
+  --board-gap: clamp(6px, .7vw, 12px);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 5px;
+  margin: -5px;
+  container-type: inline-size;
+}
+.quiz-board-grid {
+  display: grid;
+  flex: 1 0 auto;
+  gap: var(--board-gap);
+  grid-template-columns: repeat(var(--quiz-columns), minmax(104px, 1fr));
+  grid-template-rows: minmax(64px, auto) repeat(var(--quiz-rows), minmax(64px, 1fr));
+}
+.quiz-adaptive-category, .quiz-adaptive-question {
+  min-width: 0;
+  padding: 5px;
+  border-radius: clamp(9px, 1vw, 17px);
+}
+.quiz-adaptive-category-label {
+  font-size: clamp(.8rem, 1.6vw, 1.2rem);
+  line-height: 1.2;
+}
+.quiz-adaptive-points { font-size: clamp(1.15rem, 2.4vw, 2.4rem); line-height: 1; }
+.quiz-random-button { height: clamp(34px, 4.7dvh, 44px); }
+@media (min-width: 960px) {
+  .quiz-game-layout {
+    height: 100dvh;
+  }
+  .quiz-game-header {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: clamp(10px, 1.6vw, 28px);
+  }
+  .quiz-game-navigation { grid-row: 1; grid-column: 2; }
+  .quiz-game-tools { grid-row: 1; grid-column: 3; }
+  .quiz-game-title { font-size: clamp(1.4rem, min(3vw, 5.2dvh), 3.1rem); }
+  .quiz-game-layout .quiz-player-grid {
+    grid-template-columns: repeat(var(--quiz-players), minmax(0, 1fr));
+    gap: clamp(6px, .7vw, 12px);
+  }
+  .quiz-game-layout .quiz-player-card {
+    min-width: 0;
+    padding: clamp(6px, 1.3dvh, 16px) clamp(4px, .8vw, 14px);
+  }
+  .quiz-game-layout .quiz-player-score { font-size: clamp(1.2rem, 3.8dvh, 2.5rem); }
+  .quiz-game-layout .quiz-adaptive-board {
+    flex: 1 1 0px;
+    /* Keep a readable minimum on unusually short windows; scroll the page
+       instead of clipping the bottom row or shrinking text to tiny sizes. */
+    --board-gap: clamp(5px, min(.65vw, 1.2dvh), 12px);
+    min-height: calc(74px + var(--quiz-rows) * (44px + var(--board-gap)));
+    overflow: visible;
+  }
+  .quiz-board-grid {
+    flex: 1 1 0px;
+    grid-template-columns: repeat(var(--quiz-columns), minmax(0, 1fr));
+    grid-template-rows: minmax(64px, .85fr) repeat(var(--quiz-rows), minmax(44px, 1fr));
+  }
+  .quiz-adaptive-category-label {
+    font-size: clamp(.75rem, min(calc((100cqw / var(--quiz-columns)) * .118), 2.35dvh), 1.3rem);
+  }
+  .quiz-adaptive-points {
+    font-size: clamp(1rem, min(calc((100cqw / var(--quiz-columns)) * .23), 4.1dvh), 2.6rem);
+  }
+}
+@media (min-width: 960px) and (max-height: 740px) {
+  .quiz-game-layout { --stage-gap: 8px; padding-block: 10px; }
+  .quiz-game-layout .quiz-player-card { padding-block: 7px; }
+  .quiz-game-layout .quiz-game-title { font-size: clamp(1.3rem, 3.8dvh, 2.25rem); }
+  .quiz-game-layout .quiz-game-navigation > button { height: 32px; }
+  .quiz-game-layout .quiz-game-tools button { width: 36px; height: 36px; }
+}
+/* Preserve the intro's clipping rule after the responsive layout definitions. */
+.quiz-game-launching .quiz-adaptive-board { overflow: hidden; }
