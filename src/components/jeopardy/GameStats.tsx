@@ -26,6 +26,7 @@ interface GameStatsProps {
   stats: PlayerStats[];
   onClose: () => void;
   onNewGame: () => void;
+  onBackToSelection?: () => void;
 }
 function getNamesWithHighestValue(
   players: Player[],
@@ -44,6 +45,7 @@ export function GameStats({
   stats,
   onClose,
   onNewGame,
+  onBackToSelection,
 }: GameStatsProps) {
   const highestScore = Math.max(
     ...players.map((player) => player.score)
@@ -282,6 +284,7 @@ export function GameStats({
           >
             Zurück zum Board
           </Button>
+          {onBackToSelection && <Button variant="outline" onClick={onBackToSelection} className="rounded-xl">Zur Quiz-Auswahl</Button>}
           <Button
             onClick={onNewGame}
             className="rounded-xl"
