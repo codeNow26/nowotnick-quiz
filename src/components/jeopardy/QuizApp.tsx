@@ -1,6 +1,6 @@
 import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
 import { readUpdateSelection } from "@/lib/app-version-update";
-import { readSavedGame, writeSavedGame, deleteSavedGame, gameStorageKey, type GameBoard } from "@/lib/saved-game";
+import { readQuizSavedGames, writeSavedGame, deleteSavedGame, gameStorageKey, type GameBoard, type SavedGame } from "@/lib/saved-game";
 import { AwardCeremony } from "./AwardCeremony";
 import { FullscreenButton } from "./FullscreenButton";
 import { BonusHostRound } from "./BonusHostRound";
@@ -318,12 +318,16 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     useState<Screen>(editInitially ? "editor" : "start");
   const [testSession, setTestSession] = useState(false);
   const [gameBoard, setGameBoard] = useState<GameBoard | null>(null);
-  const [restoringGame, setRestoringGame] = useState(!editInitially);
+  const [savedGames, setSavedGames] = useState<Record<string, SavedGame> | null>(null);
+  const [saveListFailed, setSaveListFailed] = useState(false);
+  const [saveListRetry, setSaveListRetry] = useState(0);
+  const pendingGameSave = useRef<Promise<boolean>>(Promise.resolve(true));
   const [saveGameError, setSaveGameError] = useState("");
   const [endingGame, setEndingGame] = useState(false);
   const endingGameRef = useRef(false);
   const savedGameExists = useRef(false);
-  const storageKey = gameStorageKey(customId);
+  const storageKey = gameStorageKey(customId, gameBoard?.slot ?? quizSlot);
+  const selectedSave = savedGames?.[gameStorageKey(customId, quizSlot)];
   const [lastEditorCategory, setLastEditorCategory] = useState(0);
   const [players, setPlayers] =
     useState<Player[]>([]);
@@ -446,49 +450,68 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const [ceremonyOpen, setCeremonyOpen] = useState(false);
   const [activeBenniClip, setActiveBenniClip] = useState<BenniClip | null>(null);
 
-  // Load before displaying the start screen or writing any fresh game state.
+  // Opening the site always shows the quiz selector, not a forced resume.
   useEffect(() => {
-    if (editInitially) return;
+    if (screen !== "start") return;
     let alive = true;
-    void readSavedGame(storageKey).then(saved => {
-      if (!alive || !saved) return;
-      savedGameExists.current = true;
-      setGameBoard(saved.board);
-      setActiveCategoryCount(saved.board.categories.length);
-      setPlayers(saved.players);
-      setAnswered(saved.answered);
-      setResults(saved.results);
-      setFormatRounds(saved.formatRounds);
-      setGameStats(saved.stats);
-      setFinishedBonuses(saved.finishedBonuses);
-      setActive(saved.active);
-      setShowStats(saved.showStats);
-      leaderRef.current = getSoleLeaderIndex(saved.players);
-      ceremonyPlayed.current = saved.ceremonyPlayed;
-      if (!customId) void loadQuiz(saved.board.slot);
-      setScreen("game");
+    setSaveListFailed(false);
+    void readQuizSavedGames(customId).then(games => {
+      if (!alive) return;
+      setSavedGames(games);
+      setSaveGameError("");
     }).catch(() => {
-      if (alive) setSaveGameError("Der gespeicherte Spielstand konnte nicht geladen werden.");
-    }).finally(() => { if (alive) setRestoringGame(false); });
-    return () => { alive = false; };
-  }, [storageKey, customId, editInitially, loadQuiz]);
-
-  // Persist the entire committed round atomically, never a partial score/board update.
-  // Test games and editor drafts must never replace a real saved game.
-  useLayoutEffect(() => {
-    if (restoringGame || screen !== "game" || testSession || !gameBoard || endingGameRef.current) return;
-    let alive = true;
-    void writeSavedGame(storageKey, {
-      version: 1, board: gameBoard, players, answered, results, formatRounds,
-      stats: gameStats, finishedBonuses, active, showStats, ceremonyPlayed: ceremonyPlayed.current,
-    }).then(() => {
-      savedGameExists.current = true;
-      if (alive) setSaveGameError("");
-    }).catch(() => {
-      if (alive) setSaveGameError("Spielstand konnte nicht gespeichert werden. Bitte lasse das Fenster geöffnet.");
+      if (!alive) return;
+      setSaveListFailed(true);
+      setSaveGameError("Spielstände konnten nicht geladen werden. Bitte erneut versuchen.");
     });
     return () => { alive = false; };
-  }, [restoringGame, screen, testSession, gameBoard, storageKey, players, answered, results, formatRounds, gameStats, finishedBonuses, active, showStats, ceremonyOpen]);
+  }, [screen, customId, saveListRetry]);
+
+  const resumeSavedGame = (saved: SavedGame) => {
+    savedGameExists.current = true;
+    setTestSession(false);
+    setGameBoard(saved.board);
+    setActiveCategoryCount(saved.board.categories.length);
+    setPlayers(saved.players);
+    setAnswered(saved.answered);
+    setResults(saved.results);
+    setFormatRounds(saved.formatRounds);
+    setGameStats(saved.stats);
+    setFinishedBonuses(saved.finishedBonuses);
+    setActive(saved.active);
+    setActiveBonus(null);
+    setShowStats(saved.showStats);
+    setHighlightedQuestion(null);
+    setIsRandomizing(false);
+    setScorePopups([]);
+    setSealingQuestion(null);
+    setGameEntering(false);
+    setCeremonyOpen(false);
+    leaderRef.current = getSoleLeaderIndex(saved.players);
+    ceremonyPlayed.current = saved.ceremonyPlayed;
+    setScreen("game");
+  };
+
+  const makeGameSnapshot = (): SavedGame => ({
+    version: 1, board: gameBoard!, players, answered, results, formatRounds,
+    stats: gameStats, finishedBonuses, active, showStats, ceremonyPlayed: ceremonyPlayed.current,
+  });
+
+  // Save the whole committed round under the board's own immutable quiz slot.
+  useLayoutEffect(() => {
+    if (screen !== "game" || testSession || !gameBoard || endingGameRef.current) return;
+    let alive = true;
+    const snapshot = makeGameSnapshot();
+    pendingGameSave.current = writeSavedGame(storageKey, snapshot).then(() => {
+      savedGameExists.current = true;
+      if (alive) setSaveGameError("");
+      return true;
+    }).catch(() => {
+      if (alive) setSaveGameError("Spielstand konnte nicht gespeichert werden. Bitte lasse das Fenster geöffnet.");
+      return false;
+    });
+    return () => { alive = false; };
+  }, [screen, testSession, gameBoard, storageKey, players, answered, results, formatRounds, gameStats, finishedBonuses, active, showStats, ceremonyOpen]);
   // Always reattach the host after a quiz question or video overlay closes.
   const [tvHostRecoveryTick, setTvHostRecoveryTick] = useState(0);
   const benniHistory = useRef<string[]>([]);
@@ -716,6 +739,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     rows: 5 | 6 = questionRows,
     fromEditor = false,
   ) => {
+    if (!fromEditor && (!savedGames || saveListFailed || selectedSave)) return;
+    savedGameExists.current = false;
     setTestSession(fromEditor);
     setGameBoard({
       quizId: editorSource!.id, slot: quizSlot, title: meta.title, rows,
@@ -787,6 +812,30 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             setGameEntering(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
             setScreen("game");
   };
+  const returnToQuizSelection = async () => {
+    if (endingGameRef.current || !gameBoard || testSession) return;
+    endingGameRef.current = true;
+    setEndingGame(true);
+    try {
+      await pendingGameSave.current;
+      await writeSavedGame(storageKey, makeGameSnapshot());
+      stopFinalQuestionAudio(false);
+      setActive(null);
+      setActiveBonus(null);
+      setShowStats(false);
+      setCeremonyOpen(false);
+      setGameEntering(false);
+      setGameBoard(null);
+      setSavedGames(null);
+      setSaveGameError("");
+      setScreen("start");
+    } catch {
+      setSaveGameError("Spielstand konnte nicht gespeichert werden. Bitte versuche es erneut.");
+    } finally {
+      endingGameRef.current = false;
+      setEndingGame(false);
+    }
+  };
   const startNewGame = async () => {
     if (endingGameRef.current) return;
     if (!allAnswered && !window.confirm("Möchtest du das laufende Spiel wirklich beenden und den Spielstand löschen?")) return;
@@ -794,8 +843,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     setEndingGame(true);
     try {
       if (!testSession) {
-        try { await deleteSavedGame(storageKey); }
-        catch (error) { if (savedGameExists.current) throw error; }
+        await pendingGameSave.current;
+        await deleteSavedGame(storageKey);
         savedGameExists.current = false;
       }
       stopFinalQuestionAudio(false);
@@ -804,6 +853,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
       setShowStats(false);
       setCeremonyOpen(false);
       setGameBoard(null);
+      setSavedGames(null);
       setSaveGameError("");
       setScreen("start");
     } catch {
@@ -813,7 +863,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
       setEndingGame(false);
     }
   };
-  if (restoringGame) return <main className="min-h-screen flex items-center justify-center p-6 text-center" role="status">Spielstand wird geladen …</main>;
+  if (screen === "start" && !savedGames && !saveListFailed) return <main className="min-h-screen flex items-center justify-center p-6 text-center" role="status">Spielstände werden geladen …</main>;
+  if (screen === "start" && saveListFailed) return <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center"><p role="alert">{saveGameError}</p><Button onClick={() => { setSaveListFailed(false); setSaveListRetry(n => n + 1); }}>Erneut versuchen</Button></main>;
   if ((loading || loadError) && screen !== "game") return <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
     <h1 className="font-display text-2xl">{loading ? 'Quiz wird geladen …' : 'Quiz konnte nicht geladen werden'}</h1>
     {loadError && <><p role="alert" className="max-w-xl text-muted-foreground">{loadError}</p><Button onClick={() => void loadQuiz(quizSlot)}>Erneut versuchen</Button>
@@ -831,7 +882,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         initialCategory={Math.min(lastEditorCategory, Math.max(0, activeCategoryCount-1))}
         onSaved={applySaved}
         onBack={() =>
-          setScreen("start")
+          { setSavedGames(null); setScreen("start"); }
         }
         onTest={(rows, categoryIndex) => {
           setLastEditorCategory(categoryIndex);
@@ -871,6 +922,9 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
                 setPreparedBonus({session, roster: JSON.stringify(phonePlayers), quizId: editorSource.id});
               }
             : undefined}
+          savedSlots={customId ? [] : ([1, 2, 3, 4] as const).filter(slot => Boolean(savedGames?.[gameStorageKey(undefined, slot)]))}
+          savedGame={selectedSave}
+          onResume={() => { if (selectedSave) resumeSavedGame(selectedSave); }}
           onStart={(names, count, colors) => launchGame(names, count, colors)}
         />
         {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
@@ -1401,9 +1455,11 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   return (
     <div ref={gameStageRef} className={`relative isolate min-h-screen p-3 md:p-6 mx-auto ${gameEntering ? "quiz-game-launching" : ""} ${categories.length >= 8 ? "max-w-[1920px]" : "max-w-7xl"}`}>
       <div ref={ambientEventRef} aria-hidden="true" className="quiz-ambient-event" />
+      {endingGame && <div role="status" className="fixed inset-0 z-[1000] flex items-center justify-center bg-background/70 backdrop-blur-sm">Spielstand wird verarbeitet …</div>}
       {saveGameError && <p role="alert" className="fixed bottom-4 left-4 right-4 z-[250] mx-auto max-w-lg rounded-xl border border-amber-400/40 bg-background p-3 text-center text-sm text-amber-200">{saveGameError}</p>}
       {showStats && (
         <GameStats
+          onBackToSelection={testSession ? undefined : () => void returnToQuizSelection()}
           players={players}
           stats={gameStats}
           onClose={() =>
@@ -1428,6 +1484,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         </h1>
         <div className="flex flex-wrap gap-2">
           <FullscreenButton />
+          {!testSession && <Button type="button" variant="outline" onClick={() => void returnToQuizSelection()} disabled={isRandomizing || endingGame} className="glass text-foreground hover:bg-white/15 border-white/15 rounded-xl">Zur Quiz-Auswahl</Button>}
           {testSession && (
             <Button
               type="button"
