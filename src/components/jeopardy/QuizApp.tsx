@@ -130,6 +130,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     loading,
     loadError,
     quizSlot,
+    loadedSlot,
     loadQuiz,
   } = useCategories(customId);
   // Normale Hintergrundmusik
@@ -864,9 +865,9 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
       setEndingGame(false);
     }
   };
-  if (screen === "start" && !savedGames && !saveListFailed) return <main className="min-h-screen flex items-center justify-center p-6 text-center" role="status">Spielstände werden geladen …</main>;
+  if (screen === "start" && ((!savedGames && !saveListFailed) || (loadedSlot === null && loading))) return <main className="quiz-stage-prelude min-h-screen flex flex-col items-center justify-center gap-5 p-6 text-center" role="status"><div className="quiz-studio-atmosphere" aria-hidden="true"><i /><i /><span /></div><div className="relative"><p className="quiz-title font-display text-3xl sm:text-5xl uppercase tracking-tight">Nowotnick Quiz</p><div className="quiz-prelude-line mx-auto mt-5" aria-hidden="true" /><p className="mt-4 text-xs tracking-[.18em] text-muted-foreground uppercase">Die Bühne wird vorbereitet</p></div></main>;
   if (screen === "start" && saveListFailed) return <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center"><p role="alert">{saveGameError}</p><Button onClick={() => { setSaveListFailed(false); setSaveListRetry(n => n + 1); }}>Erneut versuchen</Button></main>;
-  if ((loading || loadError) && screen !== "game") return <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+  if ((loading || loadError) && screen !== "game" && !(screen === "start" && loadedSlot !== null)) return <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
     <h1 className="font-display text-2xl">{loading ? 'Quiz wird geladen …' : 'Quiz konnte nicht geladen werden'}</h1>
     {loadError && <><p role="alert" className="max-w-xl text-muted-foreground">{loadError}</p><Button onClick={() => void loadQuiz(quizSlot)}>Erneut versuchen</Button>
     {!customId && <div className="flex flex-wrap gap-2">{([1,2,3,4] as const).map(slot => <Button key={slot} variant="outline" onClick={() => void loadQuiz(slot)}>Quiz {slot}</Button>)}</div>}
@@ -910,11 +911,15 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           }
           selectedCategoryCount={activeCategoryCount}
           onCategoryCountChange={setActiveCategoryCount}
-          key={customId ?? quizSlot}
+          key={customId ?? "fixed-quizzes"}
           activeQuiz={customId ? undefined : quizSlot}
-          autoUpdateAllowed={!activeBenniClip && !gameEntering}
+          displayedQuiz={loadedSlot ?? undefined}
+          switchingQuiz={loading}
+          switchError={loadError}
+          onRetryQuiz={() => void loadQuiz(quizSlot)}
+          autoUpdateAllowed={!activeBenniClip && !gameEntering && !loading && !loadError}
           footer={<div className="mt-5 flex flex-wrap justify-center gap-3 text-sm">{!customId && <CreateQuiz />}{customId && <Link to="/" className="rounded-xl border border-white/15 px-4 py-2">Zur Startseite</Link>}<Link to="/verwaltung" className="rounded-xl border border-white/15 px-4 py-2">Quiz-Verwaltung</Link></div>}
-          onQuizChange={loadQuiz}
+          onQuizChange={slot => { if (slot !== quizSlot || loadError) void loadQuiz(slot); }}
           preparedBonus={preparedBonus}
           phoneOnline={phoneOnline}
           onPrepareBonus={privateQuizExtrasEnabled && ((bonusConfig.enabled && bonusConfig.rounds.length > 0) || benniClips.length > 0) && editorSource
@@ -924,9 +929,9 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
               }
             : undefined}
           savedSlots={customId ? [] : ([1, 2, 3, 4] as const).filter(slot => Boolean(savedGames?.[gameStorageKey(undefined, slot)]))}
-          savedGame={selectedSave}
-          onResume={() => { if (selectedSave) resumeSavedGame(selectedSave); }}
-          onStart={(names, count, colors) => launchGame(names, count, colors)}
+          savedGame={savedGames?.[gameStorageKey(customId, loadedSlot ?? quizSlot)]}
+          onResume={() => { if (!loading && !loadError && selectedSave) resumeSavedGame(selectedSave); }}
+          onStart={(names, count, colors) => { if (!loading && !loadError && editorSource) launchGame(names, count, colors); }}
         />
         {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
         <div className="fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
@@ -934,6 +939,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           <MusicControls />
           <Button
             variant="outline"
+            disabled={loading || !!loadError || !editorSource}
             onClick={() =>
               setScreen("editor")
             }
