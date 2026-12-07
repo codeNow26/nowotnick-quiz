@@ -1513,31 +1513,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             </Button>
           )}
           <Button
-            onClick={
-              selectRandomQuestion
-            }
-            disabled={
-              allAnswered ||
-              isRandomizing
-            }
-            className={`glass text-foreground hover:bg-primary hover:text-primary-foreground border-white/15 rounded-xl ${
-              isRandomizing
-                ? "animate-pulse"
-                : ""
-            }`}
-          >
-            <Dices
-              className={`mr-2 h-4 w-4 ${
-                isRandomizing
-                  ? "animate-spin"
-                  : ""
-              }`}
-            />
-            {isRandomizing
-              ? "Würfelt..."
-              : "Zufallsfrage"}
-          </Button>
-          <Button
             onClick={requestNewGame}
             disabled={isRandomizing || endingGame}
             className="glass text-foreground hover:bg-white/15 border-white/15 rounded-xl"
@@ -1618,6 +1593,18 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           })
         }
       />
+      <div className="mt-4 flex justify-center md:mt-5">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={selectRandomQuestion}
+          disabled={allAnswered || isRandomizing || endingGame || gameEntering}
+          className={`glass h-10 rounded-xl border-white/15 px-5 text-foreground hover:border-primary/60 hover:bg-primary/15 hover:text-foreground ${isRandomizing ? "animate-pulse" : ""}`}
+        >
+          <Dices className={`h-4 w-4 ${isRandomizing ? "animate-spin" : ""}`} aria-hidden="true" />
+          {isRandomizing ? "Würfelt..." : "Zufallsfrage"}
+        </Button>
+      </div>
       {privateQuizExtrasEnabled && activeBonus !== null && bonusConfig.rounds[activeBonus] && (
         <BonusHostRound
           key={activeBonus}
