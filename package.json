@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test:quizzes": "node scripts/test-dynamic-quizzes.mjs",
-    "test:autosave": "node scripts/test-dynamic-quizzes.mjs tests/autosave.test.ts"
+    "test:autosave": "node scripts/test-dynamic-quizzes.mjs tests/autosave.test.ts",
+    "test:saved-game": "node scripts/test-dynamic-quizzes.mjs tests/saved-game.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
