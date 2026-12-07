@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { gameStorageKey, validSavedGame, type SavedGame } from "../src/lib/saved-game.ts";
+
+const question = { question: "Test?", answer: "Antwort", imageUrl: "data:image/webp;base64,IMAGE" };
+const saved: SavedGame = {
+  version: 1,
+  board: { quizId: "quiz-3", slot: 3, title: "Testquiz", rows: 5,
+    categories: [{ name: "Kategorie", questions: Array.from({ length: 5 }, () => ({ ...question })) }] },
+  players: [{ name: "Spieler", color: "#60a5fa", score: 400 }],
+  answered: [[true, false, false, false, false]],
+  results: { "0:0": { question, category: "Kategorie", value: 400, playerIndex: 0, correct: true } },
+  formatRounds: { "0:1": { owner: 0, stage: 2 } },
+  stats: [{ mainCorrect: 1, mainWrong: 0, pointsWon: 400, pointsLost: 0, highestScore: 400, biggestGain: 400, biggestLoss: 0, leadershipChanges: 1 }],
+  finishedBonuses: [],
+  active: { category: 0, question: 1 },
+  showStats: false,
+  ceremonyPlayed: false,
+};
+
+assert.ok(validSavedGame(structuredClone(saved)), "Full round with media, points and active question can be restored");
+assert.ok(validSavedGame({ ...saved, active: null }), "Board without open question can be restored");
+assert.ok(validSavedGame({ ...saved, board: { ...saved.board, rows: 6, categories: [{ name: "Kategorie", questions: Array.from({ length: 6 }, () => question) }] }, answered: [[true, false, false, false, false, false]] }), "Six-row boards can be restored");
+assert.equal(validSavedGame({ ...saved, version: 2 }), false);
+assert.equal(validSavedGame({ ...saved, answered: [[true]] }), false);
+assert.equal(validSavedGame({ ...saved, active: { category: 9, question: 0 } }), false);
+assert.equal(validSavedGame({ ...saved, stats: [] }), false);
+assert.equal(validSavedGame({ ...saved, results: { "0:8": saved.results["0:0"] } }), false);
+assert.equal(validSavedGame({ ...saved, players: [{ ...saved.players[0], score: NaN }] }), false);
+assert.equal(gameStorageKey(), "legacy");
+assert.notEqual(gameStorageKey("quiz-a"), gameStorageKey("quiz-b"));
+assert.notEqual(gameStorageKey("quiz-a"), gameStorageKey());
+console.log("Saved-game snapshot validation passed");
