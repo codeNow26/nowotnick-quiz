@@ -1,4 +1,5 @@
 import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
+import { readUpdateSelection, clearUpdateSelection } from "@/lib/app-version-update";
 import { AwardCeremony } from "./AwardCeremony";
 import { BonusHostRound } from "./BonusHostRound";
 import { BenniClipPlayer } from "./BenniClipControls";
@@ -323,6 +324,13 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   ] = useState(
     6
   );
+  useEffect(() => {
+    const selection = readUpdateSelection();
+    if (selection) {
+      setActiveCategoryCount(selection.categoryCount);
+      clearUpdateSelection();
+    }
+  }, []);
   const questionRows: 5 | 6 = editorSource?.data.questionRows === 6 ? 6 : 5;
   const bonusConfig = readBonusSettings(privateQuizExtrasEnabled ? editorSource?.data.bonus : undefined);
   // Benni-TV is a shared library: videos uploaded in Quiz 1 also work in Quiz 4.
@@ -766,6 +774,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           onCategoryCountChange={setActiveCategoryCount}
           key={customId ?? quizSlot}
           activeQuiz={customId ? undefined : quizSlot}
+          autoUpdateAllowed={!activeBenniClip && !gameEntering}
           footer={<div className="mt-5 flex flex-wrap justify-center gap-3 text-sm">{!customId && <CreateQuiz />}{customId && <Link to="/" className="rounded-xl border border-white/15 px-4 py-2">Zur Startseite</Link>}<Link to="/verwaltung" className="rounded-xl border border-white/15 px-4 py-2">Quiz-Verwaltung</Link></div>}
           onQuizChange={loadQuiz}
           preparedBonus={preparedBonus}
