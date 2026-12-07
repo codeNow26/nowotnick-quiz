@@ -1,3 +1,4 @@
+import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
 import { FormatEditor } from "./FormatEditor";
 import { BonusEditor } from "./BonusEditor";
 import { BenniClipsEditor } from "./BenniClipsEditor";
@@ -312,7 +313,7 @@ export function Editor({
     if(testLaunching || manualSaving || imagePending || recovery.length) return;
     setTestLaunching(true);
     setValidationError('');
-    if(bonus.enabled && bonus.rounds.some(q=>bonusQuestionError(q))){
+    if(privateQuizExtrasEnabled && bonus.enabled && bonus.rounds.some(q=>bonusQuestionError(q))){
       setValidationError("Bitte zuerst alle gemeinsamen Schätzrunden unter Spiel-Extras vervollständigen.");
       setTestLaunching(false);
       return;
@@ -492,7 +493,7 @@ export function Editor({
           />
         </div>
       </div>
-      <BonusEditor settings={bonus} onChange={setBonus} totalQuestions={visibleCount*questionRows} />
+      {privateQuizExtrasEnabled && <BonusEditor settings={bonus} onChange={setBonus} totalQuestions={visibleCount*questionRows} />}
 
       <div className="glass-strong rounded-3xl p-4 md:p-6 space-y-6 glow-primary">
         <div>
@@ -816,7 +817,7 @@ export function Editor({
           {testLaunching ? "Speichert und startet …" : "Spiel testen"}
         </Button>
       </div>
-      <details className="group mt-6 rounded-xl border border-white/[.08] bg-white/[.015] px-4 py-3">
+      {privateQuizExtrasEnabled && <details className="group mt-6 rounded-xl border border-white/[.08] bg-white/[.015] px-4 py-3">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-xs text-muted-foreground/70 hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
           <span>Weitere Einstellungen</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
@@ -824,7 +825,7 @@ export function Editor({
         <div className="pt-4">
           <BenniClipsEditor quizId={source.id} clips={benniClips} onChange={setBenniClips} onPending={setBenniUploading} />
         </div>
-      </details>
+      </details>}
       </fieldset>
     </div>
   );

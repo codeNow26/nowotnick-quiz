@@ -1,3 +1,4 @@
+import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
 import { AwardCeremony } from "./AwardCeremony";
 import { BonusHostRound } from "./BonusHostRound";
 import { BenniClipPlayer } from "./BenniClipControls";
@@ -95,6 +96,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   // Browsers require a local gesture before amplified Web Audio can play.
   // The host's first interaction (e.g. starting a quiz) unlocks it for phone triggers.
   useEffect(() => {
+    if (!privateQuizExtrasEnabled) return;
     window.addEventListener("pointerdown", unlockBenniAudio, { once: true });
     window.addEventListener("keydown", unlockBenniAudio, { once: true });
     return () => {
@@ -322,13 +324,13 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     6
   );
   const questionRows: 5 | 6 = editorSource?.data.questionRows === 6 ? 6 : 5;
-  const bonusConfig = readBonusSettings(editorSource?.data.bonus);
+  const bonusConfig = readBonusSettings(privateQuizExtrasEnabled ? editorSource?.data.bonus : undefined);
   // Benni-TV is a shared library: videos uploaded in Quiz 1 also work in Quiz 4.
   // Refetch after editor saves and quiz switches; a late response cannot overwrite a newer quiz.
   const libraryKey = editorSource ? `${editorSource.id}:${editorSource.updated_at ?? ""}` : "";
   const [sharedBenniLibrary, setSharedBenniLibrary] = useState<{key:string;clips:BenniClip[]} | null>(null);
   useEffect(() => {
-    if (!libraryKey) return;
+    if (!privateQuizExtrasEnabled || !libraryKey) return;
     let alive = true;
     void loadGlobalBenniClips()
       .then(clips => { if (alive) setSharedBenniLibrary({key:libraryKey,clips}); })
@@ -356,7 +358,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const [results, setResults] = useState<Record<string, QuestionResult>>({});
   const [finishedBonuses, setFinishedBonuses] = useState<number[]>([]);
   const [preparedBonus, setPreparedBonus] = useState<{session: BonusSession; roster: string; quizId: string} | null>(() => {
-    if (typeof window === "undefined") return null;
+    if (!privateQuizExtrasEnabled || typeof window === "undefined") return null;
     try {
       const raw = window.sessionStorage.getItem("quiz-bonus-phone");
       if (!raw) return null;
@@ -368,18 +370,19 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const [phoneOnline, setPhoneOnline] = useState(false);
   // Keep the phone's buttons in sync with the editor's clip titles; no media URLs are exposed.
   useEffect(() => {
-    if (!preparedBonus || !globalLibraryReady) return;
+    if (!privateQuizExtrasEnabled || !preparedBonus || !globalLibraryReady) return;
     void configureTvRemote(preparedBonus.session, JSON.parse(tvClipSignature))
       .catch(error => console.error("Benni-TV konnte nicht mit dem Handy synchronisiert werden:", error));
   }, [preparedBonus?.session.id, editorSource?.id, tvClipSignature, globalLibraryReady]);
   useEffect(() => {
+    if (!privateQuizExtrasEnabled) return;
     try {
       if (preparedBonus) window.sessionStorage.setItem("quiz-bonus-phone", JSON.stringify(preparedBonus));
       else window.sessionStorage.removeItem("quiz-bonus-phone");
     } catch { /* Private browsing may restrict session storage. */ }
   }, [preparedBonus]);
   useEffect(() => {
-    if (!preparedBonus) { setPhoneOnline(false); return; }
+    if (!privateQuizExtrasEnabled || !preparedBonus) { setPhoneOnline(false); return; }
     let active = true;
     const poll = async () => {
       try {
@@ -448,7 +451,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     }
   }, []);
   const playBenniClip = (clip: BenniClip) => {
-    if (activeBenniClip) return;
+    if (!privateQuizExtrasEnabled || activeBenniClip) return;
     pausedForBenni.current = [audioRef.current, tenseAudioRef.current, finalAudioRef.current]
       .filter((audio): audio is HTMLAudioElement => !!audio && !audio.paused);
     pausedForBenni.current.forEach(audio => audio.pause());
@@ -465,7 +468,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   playbackBusyRef.current = !!activeBenniClip || isRandomizing || showStats || ceremonyOpen || gameEntering;
   const playRemoteRef = useRef<(id:string)=>boolean>(()=>false);
   playRemoteRef.current = (clipId: string) => {
-    if (screen === "editor" || active !== null || activeBonus !== null || activeBenniClip ||
+    if (!privateQuizExtrasEnabled || screen === "editor" || active !== null || activeBonus !== null || activeBenniClip ||
         isRandomizing || showStats || ceremonyOpen || gameEntering) return false;
     if (clipId === "__random__") {
       const drawn = drawBenniClip(benniClips, benniHistory.current);
@@ -482,7 +485,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
 
   // The paired laptop polls lightweight commands; the phone never loads the video itself.
   useEffect(() => {
-    if (!preparedBonus) return;
+    if (!privateQuizExtrasEnabled || !preparedBonus) return;
     const session = preparedBonus.session;
     let alive = true;
     let checking = false;
@@ -767,7 +770,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           onQuizChange={loadQuiz}
           preparedBonus={preparedBonus}
           phoneOnline={phoneOnline}
-          onPrepareBonus={((bonusConfig.enabled && bonusConfig.rounds.length > 0) || benniClips.length > 0) && editorSource
+          onPrepareBonus={privateQuizExtrasEnabled && ((bonusConfig.enabled && bonusConfig.rounds.length > 0) || benniClips.length > 0) && editorSource
             ? async phonePlayers => {
                 const session = await prepareBonusSession(editorSource.id, phonePlayers);
                 setPreparedBonus({session, roster: JSON.stringify(phonePlayers), quizId: editorSource.id});
@@ -775,7 +778,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             : undefined}
           onStart={(names, count, colors) => launchGame(names, count, colors)}
         />
-        {activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
+        {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
         <div className="fixed top-4 right-4 flex items-center gap-2 z-50">
           <MusicControls />
           <Button
@@ -1459,7 +1462,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           })
         }
       />
-      {activeBonus !== null && bonusConfig.rounds[activeBonus] && (
+      {privateQuizExtrasEnabled && activeBonus !== null && bonusConfig.rounds[activeBonus] && (
         <BonusHostRound
           key={activeBonus}
           quizId={editorSource!.id}
@@ -1488,7 +1491,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           }}
         />
       )}
-      {activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
+      {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
       <QuestionModal
         round={activeKey ? formatRounds[activeKey] : undefined}
         dispatchRound={dispatchRound}

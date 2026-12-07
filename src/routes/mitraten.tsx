@@ -1,10 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { createFileRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
+import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
 import { ArrowRight, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export const Route = createFileRoute("/mitraten")({ component: JoinBonusPage });
+export const Route = createFileRoute("/mitraten")({
+  beforeLoad: () => {
+    if (!privateQuizExtrasEnabled) throw redirect({ to: "/" });
+  },
+  component: JoinBonusPage,
+});
 
 function JoinBonusPage() {
   const [code, setCode] = useState("");
