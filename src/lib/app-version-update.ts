@@ -42,8 +42,12 @@ export function useAppVersionUpdate(enabled: boolean, selection: UpdateSelection
     let pending = false;
     let controller: AbortController | undefined;
 
+    const safeToRefresh = () => document.visibilityState === "visible" &&
+      !document.querySelector('[role="dialog"][data-state="open"]') &&
+      !document.activeElement?.matches("input, textarea, select, [contenteditable=true]");
+
     const check = async () => {
-      if (!active || pending || document.visibilityState !== "visible") return;
+      if (!active || pending || !safeToRefresh()) return;
       pending = true;
       controller = new AbortController();
       const timeout = window.setTimeout(() => controller?.abort(), 8000);
@@ -56,7 +60,7 @@ export function useAppVersionUpdate(enabled: boolean, selection: UpdateSelection
         const data: unknown = await response.json();
         if (!data || typeof data !== "object" || !("version" in data) ||
             typeof data.version !== "string" || !VERSION_PATTERN.test(data.version) ||
-            data.version === BUILD_ID || !active || document.visibilityState !== "visible") return;
+            data.version === BUILD_ID || !active || !safeToRefresh()) return;
 
         // A stale HTML response or deployment rollback must never cause a reload loop.
         // If session storage is disabled, leave the page alone instead of risking a loop.
