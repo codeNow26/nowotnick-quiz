@@ -1,5 +1,5 @@
 import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
-import { readUpdateSelection, clearUpdateSelection } from "@/lib/app-version-update";
+import { readUpdateSelection } from "@/lib/app-version-update";
 import { AwardCeremony } from "./AwardCeremony";
 import { BonusHostRound } from "./BonusHostRound";
 import { BenniClipPlayer } from "./BenniClipControls";
@@ -328,7 +328,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     const selection = readUpdateSelection();
     if (selection) {
       setActiveCategoryCount(selection.categoryCount);
-      clearUpdateSelection();
     }
   }, []);
   const questionRows: 5 | 6 = editorSource?.data.questionRows === 6 ? 6 : 5;
