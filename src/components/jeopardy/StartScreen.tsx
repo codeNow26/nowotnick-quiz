@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { gsap } from "gsap";
 import { useAppVersionUpdate } from "@/lib/app-version-update";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ interface StartScreenProps {
   title: string;
   subtitle: string;
   maxCategories: number;
+  questionRows?: 5 | 6;
   selectedCategoryCount?: number;
   onCategoryCountChange?: (count:number)=>void;
   activeQuiz?: 1 | 2 | 3 | 4;
@@ -42,7 +43,7 @@ interface StartScreenProps {
 export function StartScreen({
   title,
   subtitle,
-  maxCategories, selectedCategoryCount, onCategoryCountChange,
+  maxCategories, questionRows = 5, selectedCategoryCount, onCategoryCountChange,
   activeQuiz,
   displayedQuiz,
   switchingQuiz = false,
@@ -182,9 +183,10 @@ export function StartScreen({
     rememberPlayers({names:next,colors,count});
   };
 
+  const playerColors = normalizeColors(colors.slice(0, count));
   const activePlayers: BonusPlayer[] = names.slice(0, count).map((name, i) => ({
     name: name.trim() || `Spieler ${i + 1}`,
-    color: normalizeColors(colors.slice(0, count))[i],
+    color: playerColors[i],
   }));
   const phoneConnected = !!preparedBonus && preparedBonus.roster === JSON.stringify(activePlayers);
   const preparePhone = async () => {
@@ -220,7 +222,7 @@ export function StartScreen({
   );
 
   const pillBase =
-    "quiz-selection relative z-10 rounded-xl font-display transition-colors duration-200 border";
+    "quiz-selection lobby-option relative z-10 font-semibold transition-colors duration-200 border";
 
   const pillIdle =
     "glass text-foreground/80 hover:text-foreground hover:bg-white/10";
@@ -229,13 +231,13 @@ export function StartScreen({
     "quiz-selection-active text-primary-foreground border-white/25";
 
   return (
-    <div className={`quiz-studio-start min-h-screen flex items-center justify-center px-4 pt-28 pb-8 ${opening ? "quiz-opening" : ""} ${switchingQuiz ? "quiz-studio-switching" : ""}`}>
+    <div className={`quiz-studio-start quiz-lobby-shell ${opening ? "quiz-opening" : ""} ${switchingQuiz ? "quiz-studio-switching" : ""}`}>
       <div className="quiz-studio-atmosphere" aria-hidden="true"><span /></div>
-      <div className={`relative w-full max-w-2xl text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
+      <div className={`quiz-lobby-content relative w-full text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
         <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""}`}>
         <div className="quiz-entry-title">
         <h1
-          className="quiz-title font-display text-5xl md:text-7xl text-foreground tracking-tight mb-3 uppercase"
+          className="quiz-title quiz-lobby-title font-display text-foreground tracking-tight uppercase"
           style={{
             textShadow:
               "0 0 40px oklch(0.55 0.24 278 / 0.6)",
@@ -246,22 +248,20 @@ export function StartScreen({
         </div>
 
         {subtitle && (
-          <p className="quiz-entry-subtitle text-muted-foreground text-base md:text-lg mb-8 tracking-wide">
+          <p className="quiz-entry-subtitle quiz-lobby-subtitle text-muted-foreground">
             {subtitle}
           </p>
         )}
 
         </div>
-        <div className="quiz-entry-panel glass-strong rounded-3xl p-6 md:p-8 glow-primary">
+        <div className="quiz-entry-panel quiz-lobby-panel glass-strong">
 
           {/* QUIZ AUSWAHL */}
 
-          {activeQuiz !== undefined && <div className="quiz-entry-step mb-7">
-            <Label className="text-muted-foreground text-xs uppercase tracking-[0.2em] mb-3 block">
-              Quiz auswählen
-            </Label>
+          {activeQuiz !== undefined && <section className="quiz-entry-step lobby-section lobby-quiz-section" aria-label="Quiz auswählen">
+            <h2 className="lobby-section-label">Quiz auswählen</h2>
 
-            <SelectionTrack value={activeQuiz} className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <SelectionTrack value={activeQuiz} className="lobby-quiz-options">
               {([1, 2, 3, 4] as const).map((quiz) => (
                 <button
                   data-selection-value={quiz}
@@ -274,17 +274,17 @@ export function StartScreen({
                     setColorPicker(null);
                     onQuizChange(quiz);
                   }}
-                  className={`${pillBase} h-12 text-sm ${
+                  className={`${pillBase} lobby-quiz-option ${
                     activeQuiz === quiz
                       ? pillActive
                       : pillIdle
                   }`}
                 >
-                  <span className="flex flex-col items-center leading-tight gap-0.5">Quiz {quiz}{savedSlots.includes(quiz) && <span className="text-[10px] font-sans font-medium opacity-80">Spielstand</span>}</span>
+                  <span className="lobby-quiz-option-content"><span>Quiz {quiz}</span>{savedSlots.includes(quiz) && <span className="lobby-saved-note"><Save className="h-3 w-3" aria-hidden="true" /> Spielstand</span>}</span>
                 </button>
               ))}
             </SelectionTrack>
-          </div>}
+          </section>}
 
           <div className="quiz-switch-area relative" aria-busy={switchingQuiz}>
           <div ref={settingsRef} inert={switchBusy || undefined} className={switchBusy ? "quiz-switch-dim" : undefined}>
@@ -295,25 +295,22 @@ export function StartScreen({
                 <p className="text-sm text-muted-foreground">{savedGame.answered.flat().filter(Boolean).length} von {savedGame.answered.flat().length} Fragen beantwortet</p>
                 <div className="space-y-2">{savedGame.players.map((player, index) => <div key={index} className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 min-w-0"><span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: player.color }} /><span className="truncate">{player.name}</span></span><span className="font-semibold tabular-nums shrink-0">{player.score.toLocaleString("de-DE")} Punkte</span></div>)}</div>
               </div>
-              <Button type="button" onClick={onResume} size="lg" className="quiz-entry-cta quiz-action w-full font-display text-xl md:text-2xl py-6 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 tracking-wider uppercase glow-primary border-0"><Play className="h-5 w-5" aria-hidden="true" /> Spiel fortsetzen</Button>
+              <Button type="button" onClick={onResume} size="lg" className="quiz-entry-cta quiz-action lobby-start-button w-full font-display uppercase"><Play className="h-5 w-5" aria-hidden="true" /> Spiel fortsetzen</Button>
               <p className="text-xs text-center text-muted-foreground">Du kannst jederzeit ein anderes Quiz auswählen. Dein Spielstand bleibt erhalten.</p>
             </div>
           ) : <>
           {/* SPIELERANZAHL */}
 
-          <div className="quiz-entry-step mb-6">
-            <Label className="text-muted-foreground text-xs uppercase tracking-[0.2em] mb-3 block">
-              Anzahl der Spieler
-            </Label>
-
-            <SelectionTrack value={count} className="flex gap-2 justify-center">
+          <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Spieler">
+            <h2 className="lobby-section-label">Anzahl der Spieler</h2>
+            <SelectionTrack value={count} className="lobby-number-options lobby-player-options">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <button
                   data-selection-value={n}
                   key={n}
                   aria-pressed={count === n}
                   onClick={() => changePlayerCount(n)}
-                  className={`${pillBase} w-12 h-12 sm:w-14 sm:h-14 text-xl sm:text-2xl ${
+                  className={`${pillBase} lobby-number-option ${
                     count === n
                       ? pillActive
                       : pillIdle
@@ -323,23 +320,20 @@ export function StartScreen({
                 </button>
               ))}
             </SelectionTrack>
-          </div>
+          </section>
 
           {/* KATEGORIEN */}
 
-          <div className="quiz-entry-step mb-6">
-            <Label className="text-muted-foreground text-xs uppercase tracking-[0.2em] mb-3 block">
-              Anzahl der Kategorien
-            </Label>
-
-            <SelectionTrack value={catCount} className="flex flex-wrap gap-2 justify-center">
+          <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Kategorien">
+            <h2 className="lobby-section-label">Anzahl der Kategorien</h2>
+            <SelectionTrack value={catCount} className="lobby-number-options lobby-category-options">
               {catOptions.map((n) => (
                 <button
                   data-selection-value={n}
                   key={n}
                   aria-pressed={catCount === n}
                   onClick={() => setCatCount(n)}
-                  className={`${pillBase} w-11 h-11 text-base ${
+                  className={`${pillBase} lobby-number-option ${
                     catCount === n
                       ? pillActive
                       : pillIdle
@@ -349,34 +343,29 @@ export function StartScreen({
                 </button>
               ))}
             </SelectionTrack>
-          </div>
+          </section>
 
           {/* SPIELERNAMEN */}
 
-          <div ref={playerFieldsRef} className="quiz-entry-step space-y-3 mb-8">
+          <section className="lobby-section lobby-roster" aria-label="Spielernamen">
+          <h2 className="lobby-section-label">Spielernamen <span className="lobby-optional">optional</span></h2>
+          <div ref={playerFieldsRef} className="quiz-entry-step lobby-player-list">
             {Array.from({ length: count }).map(
               (_, i) => (
-                <div key={i} className="quiz-player-entry text-left">
-                  <Label
-                    htmlFor={`p${i}`}
-                    className="text-xs text-muted-foreground uppercase tracking-[0.18em]"
-                  >
-                    Spieler {i + 1}
-                  </Label>
-
-                  <div className="flex items-center gap-3 mt-1">
-                  <button type="button" className="shrink-0 h-11 w-11 rounded-xl border border-white/25 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-primary" aria-label={`Farbe für Spieler ${i+1}: ${PLAYER_PALETTE.find(p=>p.color===colors[i])?.name ?? 'Nicht ausgewählt'}`} aria-expanded={colorPicker===i} onClick={()=>setColorPicker(colorPicker===i?null:i)}>
-                    <span className={`h-6 w-6 rounded-full border border-white/40 ${colors[i] ? "quiz-color-gem" : "border-dashed"}`} style={colors[i] ? {backgroundColor:colors[i]} : undefined} />
-                  </button>
-                  <Input
-                    id={`p${i}`}
-                    value={names[i]}
-                    onChange={(e) =>
-                      updateName(i, e.target.value)
-                    }
-                    placeholder={`Spieler ${i + 1}`}
-                    className="glass border-white/10 text-foreground placeholder:text-muted-foreground/60 h-11 rounded-xl min-w-0"
-                  />
+                <div key={i} className="quiz-player-entry text-left" style={{ "--lobby-player-color": playerColors[i] } as CSSProperties}>
+                  <div className="lobby-player-row">
+                    <button type="button" className="lobby-color-button" aria-label={`Farbe für Spieler ${i+1}: ${PLAYER_PALETTE.find(p=>p.color===playerColors[i])?.name ?? 'Nicht ausgewählt'}`} title="Spielerfarbe ändern" aria-expanded={colorPicker===i} onClick={()=>setColorPicker(colorPicker===i?null:i)}>
+                      <span className="lobby-player-swatch" style={{backgroundColor:playerColors[i]}} />
+                      <span aria-hidden="true" className="lobby-player-number">{String(i+1).padStart(2,"0")}</span>
+                    </button>
+                    <Label htmlFor={`p${i}`} className="lobby-player-label">Spieler {i+1}</Label>
+                    <Input
+                      id={`p${i}`}
+                      value={names[i]}
+                      onChange={(e) => updateName(i, e.target.value)}
+                      placeholder="Name eingeben"
+                      className="lobby-player-input"
+                    />
                   </div>
                   {colorPicker===i && <fieldset className="mt-3 rounded-xl border border-white/10 bg-background/70 p-3"><legend className="px-1 text-xs text-muted-foreground">Farbe auswählen · belegte Farben sind gesperrt</legend>
                     <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">{PLAYER_PALETTE.map(p=>{const used=colors.some((c,j)=>j!==i&&j<count&&c===p.color);return <button key={p.color} type="button" disabled={used} aria-label={`${p.name}${used?' (bereits vergeben)':''}`} aria-pressed={colors[i]===p.color} title={p.name} onClick={()=>chooseColor(i,p.color)} className="flex flex-col items-center gap-1 rounded-lg p-1.5 border border-transparent aria-pressed:border-white/70 disabled:opacity-25 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary">
@@ -387,6 +376,7 @@ export function StartScreen({
               )
             )}
           </div>
+          </section>
 
           {onPrepareBonus && (
             <div className="mb-6 rounded-2xl border border-white/[.10] bg-white/[.025] px-4 py-4 text-left">
@@ -423,14 +413,17 @@ export function StartScreen({
             </div>
           )}
 
+          <div className="lobby-launch-area">
+            <div className="lobby-round-summary" aria-label="Spielübersicht"><span><strong>{count}</strong> Spieler</span><span><strong>{catCount}</strong> {catCount === 1 ? "Kategorie" : "Kategorien"}</span><span><strong>{catCount * questionRows}</strong> Fragen</span></div>
           <Button
             onClick={handleStart}
             disabled={launching}
             size="lg"
-            className="quiz-entry-cta quiz-action w-full font-display text-xl md:text-2xl py-6 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 tracking-wider uppercase glow-primary border-0"
+            className="quiz-entry-cta quiz-action lobby-start-button w-full font-display uppercase"
           >
-            Spiel starten
+            <Play className="h-5 w-5" aria-hidden="true" /> Spiel starten
           </Button>
+          </div>
           </>}
           </div>
           {switchBusy && <div className="quiz-switch-curtain" role={switchError ? "alert" : "status"}>
