@@ -230,7 +230,7 @@ export function StartScreen({
 
   return (
     <div className={`quiz-studio-start min-h-screen flex items-center justify-center px-4 pt-28 pb-8 ${opening ? "quiz-opening" : ""} ${switchingQuiz ? "quiz-studio-switching" : ""}`}>
-      <div className="quiz-studio-atmosphere" aria-hidden="true"><i /><i /><span /></div>
+      <div className="quiz-studio-atmosphere" aria-hidden="true"><span /></div>
       <div className={`relative w-full max-w-2xl text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
         <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""}`}>
         <div className="quiz-entry-title">
@@ -435,7 +435,7 @@ export function StartScreen({
           </div>
           {switchBusy && <div className="quiz-switch-curtain" role={switchError ? "alert" : "status"}>
             <div className="quiz-switch-message">
-              {switchError ? <><p className="font-display text-lg">Quiz nicht verfügbar</p><p className="mt-2 text-sm text-muted-foreground">{switchError}</p><Button type="button" variant="outline" className="mt-4 rounded-xl" onClick={onRetryQuiz}>Erneut versuchen</Button></> : <><p className="text-[11px] uppercase tracking-[.24em] text-violet-200/75">Bühnenwechsel</p><p className="mt-2 font-display text-3xl text-foreground">Quiz {activeQuiz}</p><div className="quiz-prelude-line mx-auto mt-4" aria-hidden="true" /><span className="sr-only">Quiz wird geladen</span></>}
+              {switchError ? <><p className="font-display text-lg">Quiz nicht verfügbar</p><p className="mt-2 text-sm text-muted-foreground">{switchError}</p><Button type="button" variant="outline" className="mt-4 rounded-xl" onClick={onRetryQuiz}>Erneut versuchen</Button></> : <><p className="font-display text-xl sm:text-2xl text-foreground">Quiz wird geladen</p><div className="quiz-prelude-line mx-auto mt-4" aria-hidden="true" /></>}
             </div>
           </div>}
           </div>
