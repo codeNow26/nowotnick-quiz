@@ -1127,35 +1127,19 @@ html.quiz-launch-scroll-lock body {
   overflow: hidden;
   pointer-events: none;
   z-index: -1;
+  /* Broad, diffuse light fields instead of visible spotlights or shapes. */
   background:
-    radial-gradient(ellipse at 50% 12%, rgba(108,84,230,.12), transparent 49%),
-    radial-gradient(ellipse at 50% 85%, rgba(51,66,156,.10), transparent 60%);
-}
-.quiz-studio-atmosphere > i {
-  position: absolute;
-  top: -12vh;
-  left: 13%;
-  width: min(33vw, 520px);
-  height: 100vh;
-  transform-origin: 50% 0;
-  transform: rotate(-24deg);
-  background: linear-gradient(180deg, rgba(184,174,255,.21) 0%, rgba(118,101,239,.105) 34%, rgba(91,87,212,.028) 70%, transparent 98%);
-  clip-path: polygon(47% 0%, 53% 0%, 100% 100%, 0% 100%);
-  filter: blur(15px);
-  opacity: .48;
-}
-.quiz-studio-atmosphere > i:nth-child(2) {
-  left: auto;
-  right: 12%;
-  transform: rotate(25deg);
-  background: linear-gradient(180deg, rgba(174,217,255,.18), rgba(91,137,231,.095) 36%, rgba(103,87,212,.025) 72%, transparent);
+    radial-gradient(ellipse 42% 34% at 50% 20%, rgba(120,100,232,.10), transparent 100%),
+    radial-gradient(ellipse 70% 48% at 52% 103%, rgba(71,61,160,.12), transparent 92%);
 }
 .quiz-studio-atmosphere > span {
   position: absolute;
   inset: 0;
+  opacity: .8;
   background:
-    radial-gradient(ellipse 66% 20% at 50% 100%, rgba(111,88,228,.12), transparent 80%),
-    radial-gradient(ellipse 100% 80% at 50% 40%, transparent 42%, rgba(5,4,19,.24) 100%);
+    radial-gradient(ellipse 36% 46% at 19% 34%, rgba(135,104,235,.065), transparent 96%),
+    radial-gradient(ellipse 38% 42% at 82% 66%, rgba(82,138,221,.07), transparent 96%),
+    radial-gradient(ellipse 100% 85% at 50% 45%, transparent 58%, rgba(5,4,19,.16) 100%);
 }
 .quiz-studio-start .quiz-entry-panel {
   background-image: linear-gradient(150deg, rgba(158,139,255,.045), transparent 38%, rgba(82,104,224,.025));
@@ -1181,11 +1165,13 @@ html.quiz-launch-scroll-lock body {
 .quiz-studio-start.quiz-opening .quiz-entry-footer {
   animation: quiz-entry-detail 500ms cubic-bezier(.16,1,.3,1) 890ms both;
 }
-.quiz-opening .quiz-studio-atmosphere > i {
-  animation: quiz-studio-light-left 1500ms cubic-bezier(.22,.7,.25,1) both;
+.quiz-opening .quiz-studio-atmosphere > span {
+  animation: quiz-ambient-rise 1450ms cubic-bezier(.22,.7,.25,1) both;
 }
-.quiz-opening .quiz-studio-atmosphere > i:nth-child(2) {
-  animation-name: quiz-studio-light-right;
+@keyframes quiz-ambient-rise {
+  from { opacity: 0; }
+  60% { opacity: 1; }
+  to { opacity: .8; }
 }
 @keyframes quiz-show-title {
   from { opacity: 0; transform: translateY(11px) scale(.96); filter: brightness(.7) blur(4px); }
@@ -1195,16 +1181,6 @@ html.quiz-launch-scroll-lock body {
 @keyframes quiz-show-panel {
   from { opacity: 0; transform: translateY(15px) scale(.985); }
   to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@keyframes quiz-studio-light-left {
-  from { opacity: .03; transform: rotate(-10deg); }
-  55% { opacity: .78; }
-  to { opacity: .48; transform: rotate(-24deg); }
-}
-@keyframes quiz-studio-light-right {
-  from { opacity: .03; transform: rotate(9deg); }
-  55% { opacity: .78; }
-  to { opacity: .48; transform: rotate(25deg); }
 }
 /* Switch inside the existing panel; its controls and current dimensions
    remain in place while the latest request loads. No fixed wait is added. */
@@ -1230,8 +1206,8 @@ html.quiz-launch-scroll-lock body {
   border-radius: 20px;
   background: radial-gradient(ellipse at center, rgba(25,21,65,.95) 12%, rgba(25,21,65,.66) 56%, transparent 78%);
 }
-.quiz-studio-switching .quiz-studio-atmosphere > i {
-  animation: quiz-studio-switch-light 850ms ease-in-out both;
+.quiz-studio-switching .quiz-studio-atmosphere > span {
+  animation: quiz-studio-switch-light 700ms ease-in-out both;
 }
 .quiz-prelude-line {
   position: relative;
@@ -1259,19 +1235,16 @@ html.quiz-launch-scroll-lock body {
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes quiz-studio-switch-light {
-  0%, 100% { opacity: .48; }
-  45% { opacity: .77; }
-}
-@media (max-width: 640px) {
-  .quiz-studio-atmosphere > i { width: 56vw; opacity: .32; }
+  0%, 100% { opacity: .8; }
+  45% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .quiz-studio-start.quiz-opening .quiz-entry-title,
   .quiz-studio-start.quiz-opening .quiz-entry-subtitle,
   .quiz-studio-start.quiz-opening .quiz-entry-panel,
   .quiz-studio-start.quiz-opening .quiz-entry-footer,
-  .quiz-opening .quiz-studio-atmosphere > i,
-  .quiz-studio-switching .quiz-studio-atmosphere > i,
+  .quiz-opening .quiz-studio-atmosphere > span,
+  .quiz-studio-switching .quiz-studio-atmosphere > span,
   .quiz-switch-curtain, .quiz-prelude-line::after { animation: none; }
   .quiz-prelude-line::after { left: 27.5%; }
   .quiz-entry-heading, .quiz-switch-area > div:first-child { transition: none; }
