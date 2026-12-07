@@ -1,6 +1,7 @@
 import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
 import { readUpdateSelection } from "@/lib/app-version-update";
 import { AwardCeremony } from "./AwardCeremony";
+import { FullscreenButton } from "./FullscreenButton";
 import { BonusHostRound } from "./BonusHostRound";
 import { BenniClipPlayer } from "./BenniClipControls";
 import { supabase } from "@/lib/supabase";
@@ -787,7 +788,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           onStart={(names, count, colors) => launchGame(names, count, colors)}
         />
         {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
-        <div className="fixed top-4 right-4 flex items-center gap-2 z-50">
+        <div className="fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
+          <FullscreenButton />
           <MusicControls />
           <Button
             variant="outline"
@@ -1342,6 +1344,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           {meta.title}
         </h1>
         <div className="flex flex-wrap gap-2">
+          <FullscreenButton />
           {testSession && (
             <Button
               type="button"
