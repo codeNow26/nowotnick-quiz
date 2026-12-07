@@ -637,27 +637,56 @@ export function Editor({
                   <FormatEditor key={imageEditorKey + q.type} q={q} start={q.value ?? defaultQuestionValue(qIdx)} update={fn=>updateQuestion(qIdx,fn)}/>
                 )}
                 {q.type === "estimate" || q.type === "location" ? null : isChoice ? (
-                  <fieldset className="space-y-3">
-                    <legend className="text-sm font-semibold">Antworten A–D</legend>
-                    <p className="text-xs text-muted-foreground">Trage vier Antworten ein und markiere die richtige Lösung.</p>
-                    {["A", "B", "C", "D"].map((letter, optionIndex) => (
-                      <div key={letter} className="flex items-center gap-3">
-                        <label className="flex shrink-0 items-center gap-2 font-bold">
-                          <input type="radio" name={`correct-${activeCat}-${qIdx}`}
-                            aria-label={`Antwort ${letter} ist richtig`}
-                            checked={q.correctOption === optionIndex}
-                            onChange={() => updateQuestion(qIdx, question => ({ ...question, correctOption: optionIndex }))} />
-                          {letter}
-                        </label>
-                        <Textarea rows={2} aria-label={`Antwort ${letter}`} value={q.options?.[optionIndex] ?? ""}
-                          className="glass border-white/10 rounded-xl"
-                          onChange={event => updateQuestion(qIdx, question => {
-                            const options = [...(question.options ?? ["", "", "", ""])];
-                            options[optionIndex] = event.target.value;
-                            return { ...question, options };
-                          })} />
-                      </div>
-                    ))}
+                  <fieldset className="min-w-0 space-y-3">
+                    <legend className="w-full">
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-display text-sm font-semibold tracking-wide text-foreground">Antworten A–D</span>
+                        <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${q.correctOption !== undefined && q.correctOption >= 0 && q.correctOption < 4 ? "text-emerald-300" : "text-muted-foreground"}`}>
+                          {q.correctOption !== undefined && q.correctOption >= 0 && q.correctOption < 4
+                            ? <><Check className="h-3.5 w-3.5" aria-hidden="true" /> Lösung {["A", "B", "C", "D"][q.correctOption]} ausgewählt</>
+                            : "Noch keine Lösung markiert"}
+                        </span>
+                      </span>
+                    </legend>
+                    <p className="text-xs leading-relaxed text-muted-foreground">Trage vier Antworten ein und markiere über das Häkchen die richtige Lösung.</p>
+                    <div className="grid gap-2.5">
+                      {["A", "B", "C", "D"].map((letter, optionIndex) => {
+                        const selected = q.correctOption === optionIndex;
+                        return (
+                          <div key={letter}
+                            className={`group/answer relative grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl border p-2.5 transition-[background-color,border-color,box-shadow] duration-200 sm:gap-3 sm:p-3
+                              ${selected
+                                ? "border-emerald-400/40 bg-emerald-400/[0.065] shadow-[inset_0_0_0_1px_rgba(52,211,153,.08),0_4px_24px_rgba(16,185,129,.06)]"
+                                : "border-white/10 bg-black/10 hover:border-violet-300/25 hover:bg-white/[0.035]"}`}>
+                            <div aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border font-display text-base font-semibold transition-colors sm:h-12 sm:w-12 ${selected ? "border-emerald-300/30 bg-emerald-400/15 text-emerald-200" : "border-violet-300/15 bg-violet-400/[0.09] text-violet-200"}`}>
+                              {letter}
+                            </div>
+                            <Textarea rows={2} aria-label={`Antwort ${letter}`} value={q.options?.[optionIndex] ?? ""}
+                              placeholder={`Antwort ${letter} eingeben …`}
+                              className="min-h-[54px] w-full min-w-0 resize-y rounded-xl border-transparent bg-black/[0.10] px-3 py-2.5 text-sm leading-relaxed text-foreground shadow-none placeholder:text-muted-foreground/65 focus-visible:border-violet-300/40 focus-visible:ring-1 focus-visible:ring-violet-300/30 sm:text-base"
+                              onChange={event => updateQuestion(qIdx, question => {
+                                const options = [...(question.options ?? ["", "", "", ""])];
+                                options[optionIndex] = event.target.value;
+                                return { ...question, options };
+                              })} />
+                            <label className="relative flex shrink-0 cursor-pointer items-center">
+                              <input type="radio" name={`correct-${activeCat}-${qIdx}`}
+                                aria-label={`Antwort ${letter} als richtige Lösung markieren`}
+                                checked={selected}
+                                onChange={() => updateQuestion(qIdx, question => ({ ...question, correctOption: optionIndex }))}
+                                className="peer sr-only" />
+                              <span title={selected ? "Richtige Lösung" : "Als richtige Lösung markieren"}
+                                className={`flex h-10 items-center justify-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition-all duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary sm:h-11 sm:px-3 ${selected ? "border-emerald-400/35 bg-emerald-400/15 text-emerald-200" : "border-white/10 bg-white/[0.035] text-muted-foreground hover:border-emerald-400/35 hover:bg-emerald-400/[0.08] hover:text-emerald-200"}`}>
+                                <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border transition-colors ${selected ? "border-emerald-300 bg-emerald-300 text-emerald-950" : "border-current/40"}`}>
+                                  <Check className={`h-3.5 w-3.5 ${selected ? "opacity-100" : "opacity-35"}`} aria-hidden="true" />
+                                </span>
+                                <span aria-hidden="true" className="hidden sm:inline">{selected ? "Richtig" : "Markieren"}</span>
+                              </span>
+                            </label>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </fieldset>
                 ) : !isOrder ? (
                   <div className="space-y-4">
