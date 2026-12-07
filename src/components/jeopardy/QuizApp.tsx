@@ -325,7 +325,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const [saveGameError, setSaveGameError] = useState("");
   const [endingGame, setEndingGame] = useState(false);
   const endingGameRef = useRef(false);
-  const savedGameExists = useRef(false);
   const storageKey = gameStorageKey(customId, gameBoard?.slot ?? quizSlot);
   const selectedSave = savedGames?.[gameStorageKey(customId, quizSlot)];
   const [lastEditorCategory, setLastEditorCategory] = useState(0);
@@ -468,7 +467,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   }, [screen, customId, saveListRetry]);
 
   const resumeSavedGame = (saved: SavedGame) => {
-    savedGameExists.current = true;
     setTestSession(false);
     setGameBoard(saved.board);
     setActiveCategoryCount(saved.board.categories.length);
@@ -503,7 +501,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     let alive = true;
     const snapshot = makeGameSnapshot();
     pendingGameSave.current = writeSavedGame(storageKey, snapshot).then(() => {
-      savedGameExists.current = true;
       if (alive) setSaveGameError("");
       return true;
     }).catch(() => {
@@ -740,7 +737,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     fromEditor = false,
   ) => {
     if (!fromEditor && (!savedGames || saveListFailed || selectedSave)) return;
-    savedGameExists.current = false;
     setTestSession(fromEditor);
     setGameBoard({
       quizId: editorSource!.id, slot: quizSlot, title: meta.title, rows,
@@ -845,7 +841,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
       if (!testSession) {
         await pendingGameSave.current;
         await deleteSavedGame(storageKey);
-        savedGameExists.current = false;
       }
       stopFinalQuestionAudio(false);
       setActive(null);
