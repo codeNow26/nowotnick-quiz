@@ -1466,3 +1466,74 @@ html.quiz-launch-scroll-lock body {
 @media (prefers-reduced-motion: reduce) {
   .quiz-lobby-panel .lobby-option, .lobby-player-row, .lobby-color-button { transition: none; }
 }
+
+
+/* Title-only identity. The original iridescent text gradient remains intact.
+   A width-constrained, offset signature follows the editable headline. */
+.lobby-title-signature {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 100%;
+  width: fit-content;
+}
+.lobby-title-signature .quiz-lobby-title {
+  transition: filter 320ms ease, transform 320ms cubic-bezier(.2,.8,.2,1);
+}
+.lobby-title-underline {
+  display: block;
+  width: 100%;
+  max-width: 620px;
+  min-width: min(120px, 100%);
+  height: 12px;
+  margin: 8px auto 0;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+}
+.lobby-title-underline path {
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 320ms ease, transform 420ms cubic-bezier(.2,.8,.2,1), stroke 320ms ease;
+}
+.lobby-title-line-main { stroke: #b6a4ef; stroke-width: 1.35; opacity: .63; }
+.lobby-title-line-echo { stroke: #abccef; stroke-width: 1; opacity: .36; }
+.lobby-title-line-tip { stroke: #c6b7f9; stroke-width: 2; opacity: .78; }
+@media (hover: hover) and (pointer: fine) {
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .quiz-lobby-title {
+    animation: lobby-title-hover-sweep 760ms cubic-bezier(.25,.65,.3,1) both;
+    filter: drop-shadow(0 2px 13px rgba(139,112,231,.40)) brightness(1.07);
+    transform: translateY(-1px);
+  }
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-main {
+    opacity: .95;
+    stroke: #d3c4ff;
+  }
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-echo {
+    opacity: .8;
+    transform: translateX(3px);
+  }
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-tip {
+    opacity: 1;
+    transform: translateX(5px);
+  }
+}
+@keyframes lobby-title-hover-sweep {
+  from { background-position: 100% 0, 0 0; }
+  to { background-position: 0% 0, 0 0; }
+}
+.quiz-opening .lobby-title-underline {
+  animation: lobby-signature-reveal 700ms cubic-bezier(.16,1,.3,1) 340ms both;
+}
+@keyframes lobby-signature-reveal {
+  from { clip-path: inset(0 100% 0 0); opacity: 0; }
+  to { clip-path: inset(0 0 0 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-title-signature .quiz-lobby-title,
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .quiz-lobby-title,
+  .quiz-opening .lobby-title-underline { animation: none; transform: none; transition: none; }
+  .lobby-title-underline path,
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-underline path { transition: none; transform: none; }
+}
