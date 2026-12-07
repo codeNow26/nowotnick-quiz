@@ -3,6 +3,7 @@ import { readUpdateSelection } from "@/lib/app-version-update";
 import { readQuizSavedGames, writeSavedGame, deleteSavedGame, gameStorageKey, type GameBoard, type SavedGame } from "@/lib/saved-game";
 import { AwardCeremony } from "./AwardCeremony";
 import { FullscreenButton } from "./FullscreenButton";
+import { ConfirmResetDialog } from "./ConfirmResetDialog";
 import { BonusHostRound } from "./BonusHostRound";
 import { BenniClipPlayer } from "./BenniClipControls";
 import { supabase } from "@/lib/supabase";
@@ -324,6 +325,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const pendingGameSave = useRef<Promise<boolean>>(Promise.resolve(true));
   const [saveGameError, setSaveGameError] = useState("");
   const [endingGame, setEndingGame] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const endingGameRef = useRef(false);
   const storageKey = gameStorageKey(customId, gameBoard?.slot ?? quizSlot);
   const selectedSave = savedGames?.[gameStorageKey(customId, quizSlot)];
@@ -832,9 +834,13 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
       setEndingGame(false);
     }
   };
+  const requestNewGame = () => {
+    if (endingGameRef.current) return;
+    setConfirmResetOpen(true);
+  };
   const startNewGame = async () => {
     if (endingGameRef.current) return;
-    if (!allAnswered && !window.confirm("Möchtest du das laufende Spiel wirklich beenden und den Spielstand löschen?")) return;
+    setConfirmResetOpen(false);
     endingGameRef.current = true;
     setEndingGame(true);
     try {
@@ -1450,6 +1456,15 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   return (
     <div ref={gameStageRef} className={`relative isolate min-h-screen p-3 md:p-6 mx-auto ${gameEntering ? "quiz-game-launching" : ""} ${categories.length >= 8 ? "max-w-[1920px]" : "max-w-7xl"}`}>
       <div ref={ambientEventRef} aria-hidden="true" className="quiz-ambient-event" />
+      <ConfirmResetDialog
+        open={confirmResetOpen}
+        quizTitle={gameBoard?.title ?? meta.title}
+        answered={answeredCount}
+        total={totalQuestions}
+        testSession={testSession}
+        onCancel={() => setConfirmResetOpen(false)}
+        onConfirm={() => void startNewGame()}
+      />
       {endingGame && <div role="status" className="fixed inset-0 z-[1000] flex items-center justify-center bg-background/70 backdrop-blur-sm">Spielstand wird verarbeitet …</div>}
       {saveGameError && <p role="alert" className="fixed bottom-4 left-4 right-4 z-[250] mx-auto max-w-lg rounded-xl border border-amber-400/40 bg-background p-3 text-center text-sm text-amber-200">{saveGameError}</p>}
       {showStats && (
@@ -1460,7 +1475,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           onClose={() =>
             setShowStats(false)
           }
-          onNewGame={() => void startNewGame()}
+          onNewGame={requestNewGame}
         />
       )}
       {ceremonyOpen && <AwardCeremony players={players} onDismiss={() => setCeremonyOpen(false)} />}
@@ -1523,7 +1538,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
               : "Zufallsfrage"}
           </Button>
           <Button
-            onClick={() => void startNewGame()}
+            onClick={requestNewGame}
             disabled={isRandomizing || endingGame}
             className="glass text-foreground hover:bg-white/15 border-white/15 rounded-xl"
           >
