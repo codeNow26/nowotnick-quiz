@@ -19,7 +19,7 @@ interface StartScreenProps {
   maxCategories: number;
   selectedCategoryCount?: number;
   onCategoryCountChange?: (count:number)=>void;
-  activeQuiz?: number;
+  activeQuiz?: 1 | 2 | 3 | 4;
   footer?: ReactNode;
   onQuizChange: (quiz: 1 | 2 | 3 | 4) => void;
   onStart: (playerNames: string[], categoryCount: number, colors:string[]) => void;
