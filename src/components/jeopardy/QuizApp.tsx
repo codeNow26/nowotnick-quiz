@@ -906,6 +906,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         <StartScreen
           title={meta.title}
           subtitle={meta.subtitle}
+          questionRows={questionRows}
           maxCategories={
             customId ? MAX_CATEGORIES : allCategories.length
           }
@@ -934,7 +935,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           onStart={(names, count, colors) => { if (!loading && !loadError && editorSource) launchGame(names, count, colors); }}
         />
         {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
-        <div className="fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
+        <div className="quiz-lobby-toolbar fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
           <FullscreenButton compact />
           <MusicControls />
           <Button
@@ -943,7 +944,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             onClick={() =>
               setScreen("editor")
             }
-            className="border-primary/50 text-primary hover:bg-primary hover:text-primary-foreground"
+            className="lobby-edit-button border-primary/50 text-primary hover:bg-primary hover:text-primary-foreground"
           >
             <Pencil className="mr-2 h-4 w-4" />
             Fragen bearbeiten
