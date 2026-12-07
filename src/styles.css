@@ -1037,6 +1037,7 @@ html.quiz-launch-scroll-lock body {
 .quiz-game-tools { grid-column: 2; grid-row: 1; }
 .quiz-game-scores, .quiz-game-footer { flex: none; min-width: 0; }
 .quiz-adaptive-board {
+  --board-gap: clamp(6px, .7vw, 12px);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -1046,7 +1047,6 @@ html.quiz-launch-scroll-lock body {
   container-type: inline-size;
 }
 .quiz-board-grid {
-  --board-gap: clamp(6px, .7vw, 12px);
   display: grid;
   flex: 1 0 auto;
   gap: var(--board-gap);
@@ -1088,14 +1088,14 @@ html.quiz-launch-scroll-lock body {
     flex: 1 1 0px;
     /* Keep a readable minimum on unusually short windows; scroll the page
        instead of clipping the bottom row or shrinking text to tiny sizes. */
-    min-height: calc(60px + 6 * 44px);
+    --board-gap: clamp(5px, min(.65vw, 1.2dvh), 12px);
+    min-height: calc(74px + var(--quiz-rows) * (44px + var(--board-gap)));
     overflow: visible;
   }
   .quiz-board-grid {
-    --board-gap: clamp(5px, min(.65vw, 1.2dvh), 12px);
     flex: 1 1 0px;
     grid-template-columns: repeat(var(--quiz-columns), minmax(0, 1fr));
-    grid-template-rows: minmax(52px, .85fr) repeat(var(--quiz-rows), minmax(44px, 1fr));
+    grid-template-rows: minmax(64px, .85fr) repeat(var(--quiz-rows), minmax(44px, 1fr));
   }
   .quiz-adaptive-category-label {
     font-size: clamp(.75rem, min(calc((100cqw / var(--quiz-columns)) * .118), 2.35dvh), 1.3rem);
