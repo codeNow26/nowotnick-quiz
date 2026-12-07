@@ -1113,3 +1113,166 @@ html.quiz-launch-scroll-lock body {
 }
 /* Preserve the intro's clipping rule after the responsive layout definitions. */
 .quiz-game-launching .quiz-adaptive-board { overflow: hidden; }
+
+
+/* Opening the lobby should feel like a studio coming to life. The existing
+   indigo palette, starfield, setup dimensions and layout remain unchanged. */
+.quiz-studio-start, .quiz-stage-prelude {
+  position: relative;
+  isolation: isolate;
+}
+.quiz-studio-atmosphere {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(108,84,230,.12), transparent 49%),
+    radial-gradient(ellipse at 50% 85%, rgba(51,66,156,.10), transparent 60%);
+}
+.quiz-studio-atmosphere > i {
+  position: absolute;
+  top: -12vh;
+  left: 13%;
+  width: min(33vw, 520px);
+  height: 100vh;
+  transform-origin: 50% 0;
+  transform: rotate(-24deg);
+  background: linear-gradient(180deg, rgba(184,174,255,.21) 0%, rgba(118,101,239,.105) 34%, rgba(91,87,212,.028) 70%, transparent 98%);
+  clip-path: polygon(47% 0%, 53% 0%, 100% 100%, 0% 100%);
+  filter: blur(15px);
+  opacity: .48;
+}
+.quiz-studio-atmosphere > i:nth-child(2) {
+  left: auto;
+  right: 12%;
+  transform: rotate(25deg);
+  background: linear-gradient(180deg, rgba(174,217,255,.18), rgba(91,137,231,.095) 36%, rgba(103,87,212,.025) 72%, transparent);
+}
+.quiz-studio-atmosphere > span {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 66% 20% at 50% 100%, rgba(111,88,228,.12), transparent 80%),
+    radial-gradient(ellipse 100% 80% at 50% 40%, transparent 42%, rgba(5,4,19,.24) 100%);
+}
+.quiz-studio-start .quiz-entry-panel {
+  background-image: linear-gradient(150deg, rgba(158,139,255,.045), transparent 38%, rgba(82,104,224,.025));
+  box-shadow: inset 0 1px 0 rgba(220,210,255,.095), 0 14px 55px -22px rgba(90,65,215,.48), 0 0 0 1px rgba(177,161,255,.035);
+}
+/* The opening is scoped to the first successful lobby mount. Returning
+   from a game and switching slots must never replay it. */
+.quiz-studio-start .quiz-entry-title,
+.quiz-studio-start .quiz-entry-subtitle,
+.quiz-studio-start .quiz-entry-panel,
+.quiz-studio-start .quiz-entry-panel .quiz-entry-step,
+.quiz-studio-start .quiz-entry-cta,
+.quiz-studio-start .quiz-entry-footer { animation: none; }
+.quiz-studio-start.quiz-opening .quiz-entry-title {
+  animation: quiz-show-title 920ms cubic-bezier(.16,1,.3,1) 90ms both;
+}
+.quiz-studio-start.quiz-opening .quiz-entry-subtitle {
+  animation: quiz-entry-rise 620ms cubic-bezier(.16,1,.3,1) 360ms both;
+}
+.quiz-studio-start.quiz-opening .quiz-entry-panel {
+  animation: quiz-show-panel 850ms cubic-bezier(.16,1,.3,1) 430ms both;
+}
+.quiz-studio-start.quiz-opening .quiz-entry-footer {
+  animation: quiz-entry-detail 500ms cubic-bezier(.16,1,.3,1) 890ms both;
+}
+.quiz-opening .quiz-studio-atmosphere > i {
+  animation: quiz-studio-light-left 1500ms cubic-bezier(.22,.7,.25,1) both;
+}
+.quiz-opening .quiz-studio-atmosphere > i:nth-child(2) {
+  animation-name: quiz-studio-light-right;
+}
+@keyframes quiz-show-title {
+  from { opacity: 0; transform: translateY(11px) scale(.96); filter: brightness(.7) blur(4px); }
+  52% { opacity: 1; filter: brightness(1.13) blur(0); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: none; }
+}
+@keyframes quiz-show-panel {
+  from { opacity: 0; transform: translateY(15px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes quiz-studio-light-left {
+  from { opacity: .03; transform: rotate(-10deg); }
+  55% { opacity: .78; }
+  to { opacity: .48; transform: rotate(-24deg); }
+}
+@keyframes quiz-studio-light-right {
+  from { opacity: .03; transform: rotate(9deg); }
+  55% { opacity: .78; }
+  to { opacity: .48; transform: rotate(25deg); }
+}
+/* Switch inside the existing panel; its controls and current dimensions
+   remain in place while the latest request loads. No fixed wait is added. */
+.quiz-entry-heading, .quiz-switch-area > div:first-child {
+  transition: opacity 180ms ease;
+}
+.quiz-switch-dim { opacity: .19; }
+.quiz-switch-curtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 20;
+  padding: 12px;
+  overflow: auto;
+  animation: quiz-switch-appear 220ms ease-out both;
+}
+.quiz-switch-message {
+  position: relative;
+  width: min(100%, 320px);
+  padding: 18px 12px;
+  text-align: center;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at center, rgba(25,21,65,.95) 12%, rgba(25,21,65,.66) 56%, transparent 78%);
+}
+.quiz-studio-switching .quiz-studio-atmosphere > i {
+  animation: quiz-studio-switch-light 850ms ease-in-out both;
+}
+.quiz-prelude-line {
+  position: relative;
+  width: min(160px, 50vw);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(179,164,255,.13);
+}
+.quiz-prelude-line::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #bba8ff, #d6e8ff, transparent);
+  animation: quiz-prelude-sweep 1100ms ease-in-out infinite;
+}
+@keyframes quiz-prelude-sweep {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(335%); }
+}
+@keyframes quiz-switch-appear {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes quiz-studio-switch-light {
+  0%, 100% { opacity: .48; }
+  45% { opacity: .77; }
+}
+@media (max-width: 640px) {
+  .quiz-studio-atmosphere > i { width: 56vw; opacity: .32; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-studio-start.quiz-opening .quiz-entry-title,
+  .quiz-studio-start.quiz-opening .quiz-entry-subtitle,
+  .quiz-studio-start.quiz-opening .quiz-entry-panel,
+  .quiz-studio-start.quiz-opening .quiz-entry-footer,
+  .quiz-opening .quiz-studio-atmosphere > i,
+  .quiz-studio-switching .quiz-studio-atmosphere > i,
+  .quiz-switch-curtain, .quiz-prelude-line::after { animation: none; }
+  .quiz-prelude-line::after { left: 27.5%; }
+  .quiz-entry-heading, .quiz-switch-area > div:first-child { transition: none; }
+}
