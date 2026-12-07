@@ -238,21 +238,13 @@ export function StartScreen({
         <div className="quiz-entry-title lobby-title-signature">
         <h1
           className="quiz-title quiz-lobby-title font-display text-foreground tracking-tight uppercase"
-          style={{
-            textShadow:
-              "0 0 40px oklch(0.55 0.24 278 / 0.6)",
-          }}
         >
           {title}
         </h1>
-          <div className="lobby-title-underline" aria-hidden="true">
-            <span className="lobby-title-line-main" />
-            <svg className="lobby-title-line-joint" viewBox="0 0 28 14" fill="none" focusable="false">
-              <path d="M0 3H5L13 11H28" />
-            </svg>
-            <span className="lobby-title-line-echo" />
-            <span className="lobby-title-line-tip" />
-          </div>
+          <svg className="lobby-title-underline" viewBox="0 0 160 12" aria-hidden="true" focusable="false">
+            <path className="lobby-title-line-main" d="M1 3H104Q107 3 109 5L113 9H159" />
+            <path className="lobby-title-line-echo" d="M114 9H159" />
+          </svg>
         </div>
 
         {subtitle && (

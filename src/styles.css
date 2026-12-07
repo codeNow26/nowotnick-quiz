@@ -1468,84 +1468,77 @@ html.quiz-launch-scroll-lock body {
 }
 
 
-/* A single typographic signature: a long fine rule turns into a shorter
-   weighted stroke. Its fixed-size joint is never distorted by title length. */
+/* A compact, repeatable title lockup. Its signature is a small graphic
+   accent, not an underline stretched to the full length of the title. */
 .lobby-title-signature {
   display: inline-flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   max-width: 100%;
   width: fit-content;
 }
 .lobby-title-signature .quiz-lobby-title {
+  text-wrap: balance;
   transition: filter 320ms ease, transform 320ms cubic-bezier(.2,.8,.2,1);
 }
 .lobby-title-underline {
-  --signature-rest: #b6a4ef;
-  display: flex;
-  align-items: flex-start;
-  width: 100%;
-  max-width: 740px;
-  min-width: min(120px, 100%);
-  height: 14px;
-  margin: 3px auto 0;
+  display: block;
+  width: clamp(88px, 42%, 160px);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 160 / 12;
+  margin: 12px auto 0;
+  overflow: visible;
   pointer-events: none;
-  opacity: .88;
-  transition: opacity 300ms ease;
+  fill: none;
 }
 .lobby-title-line-main {
-  flex: 1 1 72%;
-  min-width: 0;
-  height: 1px;
-  margin-top: 2.5px;
-  background: linear-gradient(90deg, transparent, #bba8f1 22%, var(--signature-rest) 88%);
-}
-.lobby-title-line-joint {
-  flex: 0 0 28px;
-  width: 28px;
-  height: 14px;
-  overflow: visible;
-}
-.lobby-title-line-joint path {
-  stroke: var(--signature-rest);
-  stroke-width: 1.15;
+  stroke: #b6a4ef;
+  stroke-width: 1.4;
+  stroke-linecap: round;
   stroke-linejoin: round;
+  opacity: .8;
+  vector-effect: non-scaling-stroke;
+  transition: stroke 320ms ease, opacity 320ms ease;
 }
 .lobby-title-line-echo {
-  flex: 0 1 24%;
-  min-width: 0;
-  height: 2px;
+  stroke: #c4deff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: .85;
+  transform-origin: 114px 9px;
+  transition: transform 450ms cubic-bezier(.2,.8,.2,1), opacity 300ms ease;
+}
+.lobby-title-signature + .quiz-lobby-subtitle {
   margin-top: 10px;
-  background: linear-gradient(90deg, var(--signature-rest), #bfdcff);
-  border-radius: 0 2px 2px 0;
-  transform-origin: left center;
-  transition: transform 450ms cubic-bezier(.2,.8,.2,1), opacity 300ms ease;
+  font-size: clamp(.85rem, 1.15vw, 1.05rem);
+  line-height: 1.4;
+  letter-spacing: .045em;
 }
-.lobby-title-line-tip {
-  flex: 0 0 9px;
-  height: 2px;
-  margin: 10px 0 0 5px;
-  border-radius: 2px;
-  background: #bfdcff;
-  opacity: .65;
-  transition: transform 450ms cubic-bezier(.2,.8,.2,1), opacity 300ms ease;
+@media (max-width: 640px) {
+  .quiz-lobby-content .quiz-entry-heading { margin-top: 12px; margin-bottom: 24px; }
+  .lobby-title-signature .quiz-lobby-title {
+    font-size: clamp(1.7rem, 7.7vw, 2.15rem);
+    line-height: 1.12;
+    letter-spacing: -.025em;
+  }
+  .lobby-title-underline { margin-top: 10px; }
+  .lobby-title-signature + .quiz-lobby-subtitle { margin-top: 9px; }
 }
-.lobby-title-signature + .quiz-lobby-subtitle { margin-top: 4px; }
 @media (hover: hover) and (pointer: fine) {
   .lobby-title-signature:has(.quiz-lobby-title:hover) .quiz-lobby-title {
     animation: lobby-title-hover-sweep 760ms cubic-bezier(.25,.65,.3,1) both;
     filter: drop-shadow(0 2px 13px rgba(139,112,231,.40)) brightness(1.07);
     transform: translateY(-1px);
   }
-  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-underline {
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-main {
+    stroke: #d3c4ff;
     opacity: 1;
   }
   .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-echo {
-    transform: scaleX(1.045);
-  }
-  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-tip {
+    transform: scaleX(1.08);
     opacity: 1;
-    transform: translateX(4px);
   }
 }
 @keyframes lobby-title-hover-sweep {
@@ -1557,15 +1550,13 @@ html.quiz-launch-scroll-lock body {
 }
 @keyframes lobby-signature-reveal {
   from { clip-path: inset(0 100% 0 0); opacity: 0; }
-  to { clip-path: inset(0 0 0 0); opacity: .88; }
+  to { clip-path: inset(0 -8% 0 0); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lobby-title-signature .quiz-lobby-title,
   .lobby-title-signature:has(.quiz-lobby-title:hover) .quiz-lobby-title,
   .quiz-opening .lobby-title-underline { animation: none; transform: none; transition: none; }
-  .lobby-title-underline,
-  .lobby-title-line-echo,
-  .lobby-title-line-tip { transition: none; }
-  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-echo,
-  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-tip { transform: none; }
+  .lobby-title-line-main,
+  .lobby-title-line-echo { transition: none; }
+  .lobby-title-signature:has(.quiz-lobby-title:hover) .lobby-title-line-echo { transform: none; }
 }
