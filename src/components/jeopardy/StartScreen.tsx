@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectionTrack } from "./SelectionTrack";
-import { CheckCircle2, Smartphone } from "lucide-react";
+import { CheckCircle2, Smartphone, Play, Save } from "lucide-react";
+import type { SavedGame } from "@/lib/saved-game";
 import { PairingQrCode } from "./PairingQrCode";
 import type { BonusPlayer, BonusSession } from "@/lib/bonus-pass-api";
 
@@ -23,6 +24,9 @@ interface StartScreenProps {
   footer?: ReactNode;
   onQuizChange: (quiz: 1 | 2 | 3 | 4) => void;
   onStart: (playerNames: string[], categoryCount: number, colors:string[]) => void;
+  savedSlots?: readonly (1 | 2 | 3 | 4)[];
+  savedGame?: SavedGame;
+  onResume?: () => void;
   onPrepareBonus?: (players: BonusPlayer[]) => Promise<void>;
   phoneOnline?: boolean;
   autoUpdateAllowed?: boolean;
@@ -37,6 +41,9 @@ export function StartScreen({
   footer,
   onQuizChange,
   onStart,
+  savedSlots = [],
+  savedGame,
+  onResume,
   onPrepareBonus,
   phoneOnline = false,
   autoUpdateAllowed = true,
@@ -217,12 +224,23 @@ export function StartScreen({
                       : pillIdle
                   }`}
                 >
-                  Quiz {quiz}
+                  <span className="flex flex-col items-center leading-tight gap-0.5">Quiz {quiz}{savedSlots.includes(quiz) && <span className="text-[10px] font-sans font-medium opacity-80">Spielstand</span>}</span>
                 </button>
               ))}
             </SelectionTrack>
           </div>}
 
+          {savedGame ? (
+            <div className="quiz-entry-step space-y-4 text-left">
+              <div className="rounded-2xl border border-primary/30 bg-primary/10 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-primary font-semibold"><Save className="h-4 w-4" aria-hidden="true" /> Gespeichertes Spiel</div>
+                <p className="text-sm text-muted-foreground">{savedGame.answered.flat().filter(Boolean).length} von {savedGame.answered.flat().length} Fragen beantwortet</p>
+                <div className="space-y-2">{savedGame.players.map((player, index) => <div key={index} className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 min-w-0"><span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: player.color }} /><span className="truncate">{player.name}</span></span><span className="font-semibold tabular-nums shrink-0">{player.score.toLocaleString("de-DE")} Punkte</span></div>)}</div>
+              </div>
+              <Button type="button" onClick={onResume} size="lg" className="quiz-entry-cta quiz-action w-full font-display text-xl md:text-2xl py-6 rounded-2xl bg-primary text-primary-foreground hover:bg-primary/90 tracking-wider uppercase glow-primary border-0"><Play className="h-5 w-5" aria-hidden="true" /> Spiel fortsetzen</Button>
+              <p className="text-xs text-center text-muted-foreground">Du kannst jederzeit ein anderes Quiz auswählen. Dein Spielstand bleibt erhalten.</p>
+            </div>
+          ) : <>
           {/* SPIELERANZAHL */}
 
           <div className="quiz-entry-step mb-6">
@@ -355,6 +373,7 @@ export function StartScreen({
           >
             Spiel starten
           </Button>
+          </>}
         </div>
         <div className="quiz-entry-footer">{footer}</div>
       </div>
