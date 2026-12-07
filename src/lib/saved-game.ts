@@ -26,10 +26,12 @@ export interface SavedGame {
   ceremonyPlayed: boolean;
 }
 
-// One resume slot for the fixed quiz selection and one per custom quiz URL.
-export function gameStorageKey(customId?: string) {
-  return customId ? "custom:" + customId : "legacy";
+// Each fixed quiz and each custom quiz URL has its own independent save.
+export function gameStorageKey(customId?: string, slot: QuizSlot = 1) {
+  return customId ? "custom:" + customId : "legacy:" + slot;
 }
+
+export const FIXED_QUIZ_SLOTS = [1, 2, 3, 4] as const;
 
 const DB = "nowotnick-quiz-games";
 const STORE = "games";
@@ -95,6 +97,31 @@ export function validSavedGame(value: unknown): value is SavedGame {
     value.active.category >= 0 && value.active.category < count && value.active.question >= 0 && value.active.question < rows);
 }
 
+// Upgrade the former shared save atomically. Never replace a newer per-quiz save.
+export async function migrateLegacySavedGame(): Promise<void> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE, "readwrite");
+    const store = transaction.objectStore(STORE);
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error ?? new Error("Save migration aborted"));
+    transaction.onerror = () => reject(transaction.error ?? new Error("Save migration failed"));
+    const old = store.get("legacy");
+    old.onsuccess = () => {
+      if (old.result === undefined) return;
+      if (!validSavedGame(old.result)) { transaction.abort(); return; }
+      const saved = old.result;
+      const key = gameStorageKey(undefined, saved.board.slot);
+      const existing = store.get(key);
+      existing.onsuccess = () => {
+        if (existing.result === undefined) store.put(saved, key);
+        else if (!validSavedGame(existing.result)) { transaction.abort(); return; }
+        store.delete("legacy");
+      };
+    };
+  });
+}
+
 export async function readSavedGame(key: string): Promise<SavedGame | null> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
@@ -106,6 +133,21 @@ export async function readSavedGame(key: string): Promise<SavedGame | null> {
     };
     request.onerror = () => reject(request.error);
   });
+}
+
+export async function readQuizSavedGames(customId?: string): Promise<Record<string, SavedGame>> {
+  if (!customId) await migrateLegacySavedGame();
+  const keys = customId ? [gameStorageKey(customId)] : FIXED_QUIZ_SLOTS.map(slot => gameStorageKey(undefined, slot));
+  const entries = await Promise.all(keys.map(async key => [key, await readSavedGame(key)] as const));
+  const games: Record<string, SavedGame> = {};
+  for (const [key, saved] of entries) {
+    if (!saved) continue;
+    if (gameStorageKey(customId, saved.board.slot) !== key || (customId && saved.board.quizId !== customId)) {
+      throw new Error("Saved game belongs to a different quiz");
+    }
+    games[key] = saved;
+  }
+  return games;
 }
 
 // IndexedDB handles large embedded question images without the small localStorage
