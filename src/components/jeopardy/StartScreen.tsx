@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
+import { useAppVersionUpdate } from "@/lib/app-version-update";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,12 +19,13 @@ interface StartScreenProps {
   maxCategories: number;
   selectedCategoryCount?: number;
   onCategoryCountChange?: (count:number)=>void;
-  activeQuiz?: number;
+  activeQuiz?: 1 | 2 | 3 | 4;
   footer?: ReactNode;
   onQuizChange: (quiz: 1 | 2 | 3 | 4) => void;
   onStart: (playerNames: string[], categoryCount: number, colors:string[]) => void;
   onPrepareBonus?: (players: BonusPlayer[]) => Promise<void>;
   phoneOnline?: boolean;
+  autoUpdateAllowed?: boolean;
   preparedBonus?: { session: BonusSession; roster: string } | null;
 }
 
@@ -37,6 +39,7 @@ export function StartScreen({
   onStart,
   onPrepareBonus,
   phoneOnline = false,
+  autoUpdateAllowed = true,
   preparedBonus,
 }: StartScreenProps) {
   const [launching, setLaunching] = useState(false);
@@ -113,6 +116,10 @@ export function StartScreen({
   const [localCatCount, setLocalCatCount] = useState(defaultCats);
   const catCount = Math.min(selectedCategoryCount ?? localCatCount,maxCategories);
   const setCatCount=(count:number)=>{setLocalCatCount(count);onCategoryCountChange?.(count);};
+  useAppVersionUpdate(autoUpdateAllowed && !launching && !preparingPhone && colorPicker === null, {
+    slot: activeQuiz,
+    categoryCount: catCount,
+  });
 
   const updateName = (i: number, v: string) => {
     const next = [...names];

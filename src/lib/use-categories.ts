@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { readUpdateSelection } from './app-version-update';
 import { CATEGORIES, POINT_VALUES, type Category } from './jeopardy-data';
 import { loadQuizData, saveQuizData, type LoadedQuiz, type QuizMeta, type QuizTarget, type QuizSlot } from './quiz-repository';
 export { QUIZ_IDS, type QuizSlot } from './quiz-repository';
@@ -28,7 +29,11 @@ export function useCategories(customId?: string) {
       if (request === version.current) setLoadError(error instanceof Error ? error.message : 'Quiz konnte nicht geladen werden.');
     } finally { if (request === version.current) setLoading(false); }
   }, [customId]);
-  useEffect(() => { void loadQuiz(1); return () => { version.current++; loaded.current = null; }; }, [loadQuiz]);
+  useEffect(() => {
+    const slot = customId ? 1 : (readUpdateSelection()?.slot ?? 1);
+    void loadQuiz(slot);
+    return () => { version.current++; loaded.current = null; };
+  }, [loadQuiz, customId]);
   const save = async (next: Category[], nextMeta: QuizMeta) => {
     const current = loaded.current;
     if (!current || saving.current) throw new Error('Quiz ist noch nicht bereit oder wird gerade gespeichert.');
