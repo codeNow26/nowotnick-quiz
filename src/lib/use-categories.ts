@@ -11,6 +11,7 @@ export function useCategories(customId?: string) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [meta, setMeta] = useState<QuizMeta>({ title: DEFAULT_TITLE, subtitle: DEFAULT_SUBTITLE });
   const [loading, setLoading] = useState(true);
+  const [loadedSlot, setLoadedSlot] = useState<QuizSlot | null>(null);
   const [loadError, setLoadError] = useState('');
   const version = useRef(0);
   const loaded = useRef<{ target: QuizTarget; snapshot: LoadedQuiz } | null>(null);
@@ -24,7 +25,7 @@ export function useCategories(customId?: string) {
       const snapshot = await loadQuizData(target);
       if (request !== version.current) return;
       loaded.current = { target, snapshot };
-      setCategories(snapshot.data.categories); setMeta(snapshot.data.meta);
+      setCategories(snapshot.data.categories); setMeta(snapshot.data.meta); setLoadedSlot(slot);
     } catch (error) {
       if (request === version.current) setLoadError(error instanceof Error ? error.message : 'Quiz konnte nicht geladen werden.');
     } finally { if (request === version.current) setLoading(false); }
@@ -56,5 +57,5 @@ export function useCategories(customId?: string) {
     loaded.current={target:loaded.current.target,snapshot};
     setCategories(snapshot.data.categories);setMeta(snapshot.data.meta);
   };
-  return { editorTarget, editorSource:loaded.current?.snapshot, applySaved, categories, meta, save, reset, quizSlot, loadQuiz, loading, loadError, pointValues: POINT_VALUES };
+  return { editorTarget, editorSource:loaded.current?.snapshot, applySaved, categories, meta, save, reset, quizSlot, loadedSlot, loadQuiz, loading, loadError, pointValues: POINT_VALUES };
 }
