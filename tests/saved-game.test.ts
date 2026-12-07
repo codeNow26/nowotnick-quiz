@@ -26,7 +26,10 @@ assert.equal(validSavedGame({ ...saved, active: { category: 9, question: 0 } }),
 assert.equal(validSavedGame({ ...saved, stats: [] }), false);
 assert.equal(validSavedGame({ ...saved, results: { "0:8": saved.results["0:0"] } }), false);
 assert.equal(validSavedGame({ ...saved, players: [{ ...saved.players[0], score: NaN }] }), false);
-assert.equal(gameStorageKey(), "legacy");
+assert.equal(gameStorageKey(), "legacy:1");
+assert.equal(gameStorageKey(undefined, 3), "legacy:3");
+assert.equal(new Set([1, 2, 3, 4].map(slot => gameStorageKey(undefined, slot as 1 | 2 | 3 | 4))).size, 4);
+assert.equal(gameStorageKey("quiz-a", 1), gameStorageKey("quiz-a", 4));
 assert.notEqual(gameStorageKey("quiz-a"), gameStorageKey("quiz-b"));
 assert.notEqual(gameStorageKey("quiz-a"), gameStorageKey());
 console.log("Saved-game snapshot validation passed");
