@@ -16,6 +16,23 @@ const departureMs = 180;
 // One opening per document, not on every quiz switch or return from a game.
 let openingPlayed = false;
 
+/** A small, custom Q emblem built from the geometry of the quiz board.
+ * Decorative only: the editable quiz title remains the accessible heading.
+ */
+function LobbySignature() {
+  return (
+    <div className="lobby-signature" aria-hidden="true">
+      <span className="lobby-signature-rule" />
+      <svg className="lobby-signature-mark" viewBox="0 0 36 36" fill="none" focusable="false">
+        <path className="lobby-mark-main" d="M12 3H24L33 12V21L27 27L23 23L27 19V14L22 9H14L9 14V22L14 27H19L25 33H12L3 24V12L12 3Z" />
+        <path className="lobby-mark-tail" d="M20 17L33 30L29 34L16 21L20 17Z" />
+        <path className="lobby-mark-highlight" d="M12 3H24L33 12V15L23 5H13L5 13V23L3 24V12L12 3Z" />
+      </svg>
+      <span className="lobby-signature-rule" />
+    </div>
+  );
+}
+
 interface StartScreenProps {
   title: string;
   subtitle: string;
@@ -235,13 +252,10 @@ export function StartScreen({
       <div className="quiz-studio-atmosphere" aria-hidden="true"><span /></div>
       <div className={`quiz-lobby-content relative w-full text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
         <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""}`}>
-        <div className="quiz-entry-title">
+        <div className="quiz-entry-title lobby-title-lockup">
+        <LobbySignature />
         <h1
           className="quiz-title quiz-lobby-title font-display text-foreground tracking-tight uppercase"
-          style={{
-            textShadow:
-              "0 0 40px oklch(0.55 0.24 278 / 0.6)",
-          }}
         >
           {title}
         </h1>
