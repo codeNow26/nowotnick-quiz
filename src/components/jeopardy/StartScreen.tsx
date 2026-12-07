@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectionTrack } from "./SelectionTrack";
-import { CheckCircle2, Smartphone, Play, Save } from "lucide-react";
+import { CheckCircle2, Smartphone, Play, Save, ChevronDown } from "lucide-react";
 import type { SavedGame } from "@/lib/saved-game";
 import { PairingQrCode } from "./PairingQrCode";
 import type { BonusPlayer, BonusSession } from "@/lib/bonus-pass-api";
@@ -222,7 +222,7 @@ export function StartScreen({
   );
 
   const pillBase =
-    "quiz-selection lobby-option relative z-10 font-semibold transition-colors duration-200 border";
+    "quiz-selection lobby-option relative z-10 font-display transition-colors duration-200 border";
 
   const pillIdle =
     "glass text-foreground/80 hover:text-foreground hover:bg-white/10";
@@ -355,9 +355,10 @@ export function StartScreen({
                 <div key={i} className="quiz-player-entry text-left" style={{ "--lobby-player-color": playerColors[i] } as CSSProperties}>
                   <div className="lobby-player-row">
                     <button type="button" className="lobby-color-button" aria-label={`Farbe für Spieler ${i+1}: ${PLAYER_PALETTE.find(p=>p.color===playerColors[i])?.name ?? 'Nicht ausgewählt'}`} title="Spielerfarbe ändern" aria-expanded={colorPicker===i} onClick={()=>setColorPicker(colorPicker===i?null:i)}>
-                      <span className="lobby-player-swatch" style={{backgroundColor:playerColors[i]}} />
-                      <span aria-hidden="true" className="lobby-player-number">{String(i+1).padStart(2,"0")}</span>
+                      <span className="lobby-player-swatch quiz-color-gem" style={{backgroundColor:playerColors[i]}} />
+                      <ChevronDown className="lobby-color-chevron" aria-hidden="true" />
                     </button>
+                    <div className="lobby-player-name">
                     <Label htmlFor={`p${i}`} className="lobby-player-label">Spieler {i+1}</Label>
                     <Input
                       id={`p${i}`}
@@ -366,9 +367,10 @@ export function StartScreen({
                       placeholder="Name eingeben"
                       className="lobby-player-input"
                     />
+                    </div>
                   </div>
-                  {colorPicker===i && <fieldset className="mt-3 rounded-xl border border-white/10 bg-background/70 p-3"><legend className="px-1 text-xs text-muted-foreground">Farbe auswählen · belegte Farben sind gesperrt</legend>
-                    <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">{PLAYER_PALETTE.map(p=>{const used=colors.some((c,j)=>j!==i&&j<count&&c===p.color);return <button key={p.color} type="button" disabled={used} aria-label={`${p.name}${used?' (bereits vergeben)':''}`} aria-pressed={colors[i]===p.color} title={p.name} onClick={()=>chooseColor(i,p.color)} className="flex flex-col items-center gap-1 rounded-lg p-1.5 border border-transparent aria-pressed:border-white/70 disabled:opacity-25 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary">
+                  {colorPicker===i && <fieldset className="lobby-color-palette mt-3 rounded-xl border border-white/10 bg-background/70 p-3"><legend className="px-1 text-xs text-muted-foreground">Farbe auswählen · belegte Farben sind gesperrt</legend>
+                    <div className="grid grid-cols-4 gap-2">{PLAYER_PALETTE.map(p=>{const used=colors.some((c,j)=>j!==i&&j<count&&c===p.color);return <button key={p.color} type="button" disabled={used} aria-label={`${p.name}${used?' (bereits vergeben)':''}`} aria-pressed={colors[i]===p.color} title={p.name} onClick={()=>chooseColor(i,p.color)} className="flex flex-col items-center gap-1 rounded-lg p-1.5 border border-transparent aria-pressed:border-white/70 disabled:opacity-25 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-primary">
                       <span className="quiz-color-gem h-7 w-7 rounded-full border border-white/30 flex items-center justify-center text-slate-950 text-sm font-bold" style={{backgroundColor:p.color}}>{used?'×':colors[i]===p.color?'✓':''}</span><span className="text-[10px]">{p.name}</span>
                     </button>;})}</div>
                   </fieldset>}
