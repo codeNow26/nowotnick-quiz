@@ -65,6 +65,7 @@ export function StartScreen({
   const titleRef = useRef<HTMLDivElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   const priorDisplayedQuiz = useRef(displayedQuiz);
+  const previousSettingsHeight = useRef<number | null>(null);
   const switchBusy = switchingQuiz || Boolean(switchError);
   useLayoutEffect(() => {
     if (openingDecision.current === null) {
@@ -79,11 +80,22 @@ export function StartScreen({
   useLayoutEffect(() => {
     const previous = priorDisplayedQuiz.current;
     priorDisplayedQuiz.current = displayedQuiz;
-    if (previous === displayedQuiz || switchBusy || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (switchBusy) return;
+    const fromHeight = previousSettingsHeight.current;
+    previousSettingsHeight.current = null;
+    if (previous === displayedQuiz || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setOpening(false);
     const targets = [titleRef.current, settingsRef.current].filter((node): node is HTMLDivElement => node !== null);
     const animation = gsap.fromTo(targets, { opacity: 0.25, y: 7 }, { opacity: 1, y: 0, duration: 0.48, stagger: 0.045, ease: "power3.out", clearProps: "opacity,transform", overwrite: "auto" });
-    return () => { animation.kill(); gsap.set(targets, { clearProps: "opacity,transform" }); };
+    const settings = settingsRef.current;
+    const toHeight = settings?.getBoundingClientRect().height ?? 0;
+    const resize = settings && fromHeight !== null && Math.abs(fromHeight - toHeight) > 2
+      ? gsap.fromTo(settings, { height: fromHeight, overflow: "hidden" }, { height: toHeight, duration: 0.42, ease: "power3.inOut", clearProps: "height,overflow" })
+      : null;
+    return () => {
+      animation.kill(); resize?.kill();
+      gsap.set(targets, { clearProps: "opacity,transform,height,overflow" });
+    };
   }, [displayedQuiz, switchBusy]);
   const [preparingPhone, setPreparingPhone] = useState(false);
   const [phoneError, setPhoneError] = useState("");
@@ -255,7 +267,13 @@ export function StartScreen({
                   data-selection-value={quiz}
                   key={quiz}
                   aria-pressed={activeQuiz === quiz}
-                  onClick={() => { setOpening(false); setColorPicker(null); onQuizChange(quiz); }}
+                  onClick={() => {
+                    if (quiz === activeQuiz && !switchError) return;
+                    previousSettingsHeight.current = settingsRef.current?.getBoundingClientRect().height ?? null;
+                    setOpening(false);
+                    setColorPicker(null);
+                    onQuizChange(quiz);
+                  }}
                   className={`${pillBase} h-12 text-sm ${
                     activeQuiz === quiz
                       ? pillActive
