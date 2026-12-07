@@ -658,7 +658,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     return () => window.clearTimeout(timer);
   }, [screen, allAnswered, active, showStats]);
   const MusicControls = () => (
-    <div className="flex items-center gap-2">
+    <div className="relative flex items-center gap-2">
       <Button
         variant="outline"
         size="icon"
@@ -698,7 +698,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         <SlidersHorizontal className="h-5 w-5" />
       </Button>
       {showVolume && (
-        <div className="flex items-center gap-2 glass px-3 py-2 rounded-2xl border border-white/10 backdrop-blur-md">
+        <div className="absolute right-0 top-full z-[60] mt-2 flex items-center gap-2 glass px-3 py-2 rounded-2xl border border-white/10 backdrop-blur-md">
           <input
             type="range"
             min="0"
@@ -930,7 +930,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         />
         {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
         <div className="fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
-          <FullscreenButton />
+          <FullscreenButton compact />
           <MusicControls />
           <Button
             variant="outline"
@@ -1479,10 +1479,11 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         />
       )}
       {ceremonyOpen && <AwardCeremony players={players} onDismiss={() => setCeremonyOpen(false)} />}
-      <div className="fixed top-4 right-4 z-50">
+      <div className="relative z-50 mb-3 flex items-center justify-end gap-2 lg:fixed lg:top-4 lg:right-4 lg:mb-0">
+        <FullscreenButton compact />
         <MusicControls />
       </div>
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 md:mb-6 pr-28">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 md:mb-6 lg:pr-40">
         <h1
           className="quiz-title font-display text-3xl md:text-5xl text-foreground tracking-tight uppercase"
           style={{
@@ -1493,7 +1494,6 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           {gameBoard?.title ?? meta.title}
         </h1>
         <div className="flex flex-wrap gap-2">
-          <FullscreenButton />
           {!testSession && <Button type="button" variant="outline" onClick={() => void returnToQuizSelection()} disabled={isRandomizing || endingGame} className="glass text-foreground hover:bg-white/15 border-white/15 rounded-xl">Zur Quiz-Auswahl</Button>}
           {testSession && (
             <Button

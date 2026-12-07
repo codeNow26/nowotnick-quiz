@@ -21,7 +21,7 @@ function canEnterFullscreen(doc: LegacyFullscreenDocument) {
     (typeof root.webkitRequestFullscreen === "function" && doc.webkitFullscreenEnabled !== false);
 }
 
-export function FullscreenButton() {
+export function FullscreenButton({ compact = false }: { compact?: boolean }) {
   const [supported, setSupported] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -94,15 +94,20 @@ export function FullscreenButton() {
       <Button
         type="button"
         variant="outline"
+        size={compact ? "icon" : "default"}
+        aria-label={label}
+        aria-pressed={fullscreen}
         disabled={!supported || busy}
         onClick={() => void toggle()}
         title={!supported ? "Dieser Browser unterstützt kein Webseiten-Vollbild." : fullscreen ? "Vollbild beenden (Esc)" : "Vollbild starten"}
-        className={fullscreen
-          ? "rounded-xl border-primary/50 bg-primary/20 text-primary hover:bg-primary/30"
-          : "glass rounded-xl border-white/15 text-foreground hover:bg-primary hover:text-primary-foreground"}
+        className={compact
+          ? `h-11 w-11 rounded-full border-primary/50 backdrop-blur-md transition-all duration-300 [&_svg]:size-5 ${fullscreen ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90" : "bg-background/70 text-primary hover:bg-primary hover:text-primary-foreground"}`
+          : fullscreen
+            ? "rounded-xl border-primary/50 bg-primary/20 text-primary hover:bg-primary/30"
+            : "glass rounded-xl border-white/15 text-foreground hover:bg-primary hover:text-primary-foreground"}
       >
         {fullscreen ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
-        {label}
+        {!compact && label}
       </Button>
       {error && (
         <p role="alert" className="absolute right-0 top-full z-[60] mt-2 w-56 rounded-xl border border-rose-400/30 bg-background p-3 text-xs text-rose-300 shadow-lg">
