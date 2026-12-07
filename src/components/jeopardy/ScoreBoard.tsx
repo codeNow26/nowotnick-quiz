@@ -129,7 +129,7 @@ export function ScoreBoard({
     setEditValue("");
   };
   return (
-    <div ref={grid} className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3">
+    <div ref={grid} className="quiz-player-grid grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3" style={{ "--quiz-players": Math.max(1, players.length) } as CSSProperties}>
       {players.map((p, i) => {
         const isLeader =
           hasSingleLeader &&
@@ -272,7 +272,7 @@ export function ScoreBoard({
                   autoFocus
                   className="
                     quiz-number-input
-                    w-24 md:w-28
+                    w-24 md:w-28 min-w-0 flex-1 max-w-28
                     h-9
                     rounded-xl
                     bg-black/25
@@ -291,7 +291,7 @@ export function ScoreBoard({
                   type="button"
                   onClick={() => saveScore(i)}
                   className="
-                    h-9 w-9
+                    h-9 w-9 shrink-0
                     rounded-xl
                     flex items-center justify-center
                     bg-emerald-500/15
@@ -307,7 +307,7 @@ export function ScoreBoard({
                   type="button"
                   onClick={cancelEditing}
                   className="
-                    h-9 w-9
+                    h-9 w-9 shrink-0
                     rounded-xl
                     flex items-center justify-center
                     bg-destructive/15
@@ -349,7 +349,7 @@ export function ScoreBoard({
                 <span
                   className={`
                     font-display
-                    text-2xl md:text-[2rem]
+                    quiz-player-score text-2xl md:text-[2rem]
                     leading-none
                     transition-all
                     duration-200
