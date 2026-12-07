@@ -92,15 +92,16 @@ export function Board({
       aria-label="Quiz-Spielfeld, bei Bedarf seitlich scrollen"
       tabIndex={0}
       className="quiz-board-viewport quiz-adaptive-board overscroll-x-contain rounded-2xl focus-visible:outline-2 focus-visible:outline-primary"
+      style={{ "--quiz-columns": cols, "--quiz-rows": questionRows } as CSSProperties}
     >
     <div
       className="quiz-board-grid"
-      style={{ "--quiz-columns": cols, "--quiz-rows": questionRows } as CSSProperties}
     >
       {/* Kategorien */}
       {categories.map((cat, categoryIndex) => (
         <div
           key={`${cat.name}-${categoryIndex}`}
+          title={cat.name}
           className={`
             quiz-category-card relative overflow-hidden
             rounded-2xl
