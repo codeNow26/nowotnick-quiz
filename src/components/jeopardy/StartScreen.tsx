@@ -235,16 +235,12 @@ export function StartScreen({
       <div className="quiz-studio-atmosphere" aria-hidden="true"><span /></div>
       <div className={`quiz-lobby-content relative w-full text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
         <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""}`}>
-        <div className="quiz-entry-title lobby-title-signature">
+        <div className="quiz-entry-title lobby-title-hover">
         <h1
           className="quiz-title quiz-lobby-title font-display text-foreground tracking-tight uppercase"
         >
           {title}
         </h1>
-          <svg className="lobby-title-underline" viewBox="0 0 160 12" aria-hidden="true" focusable="false">
-            <path className="lobby-title-line-main" d="M1 3H104Q107 3 109 5L113 9H159" />
-            <path className="lobby-title-line-echo" d="M114 9H159" />
-          </svg>
         </div>
 
         {subtitle && (
