@@ -245,11 +245,14 @@ export function StartScreen({
         >
           {title}
         </h1>
-          <svg className="lobby-title-underline" viewBox="0 0 360 12" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <path className="lobby-title-line-main" d="M1 3 H215 L225 9 H310" />
-            <path className="lobby-title-line-echo" d="M237 3 H359" />
-            <path className="lobby-title-line-tip" d="M316 9 H326" />
-          </svg>
+          <div className="lobby-title-underline" aria-hidden="true">
+            <span className="lobby-title-line-main" />
+            <svg className="lobby-title-line-joint" viewBox="0 0 28 14" fill="none" focusable="false">
+              <path d="M0 3H5L13 11H28" />
+            </svg>
+            <span className="lobby-title-line-echo" />
+            <span className="lobby-title-line-tip" />
+          </div>
         </div>
 
         {subtitle && (
