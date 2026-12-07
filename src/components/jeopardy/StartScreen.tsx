@@ -13,6 +13,8 @@ import type { BonusPlayer, BonusSession } from "@/lib/bonus-pass-api";
 import { PLAYER_PALETTE, normalizeColors, readPlayerPreferences, rememberPlayers, selectPlayerColor } from "@/lib/player-preferences";
 
 const departureMs = 180;
+// One opening per document, not on every quiz switch or return from a game.
+let openingPlayed = false;
 
 interface StartScreenProps {
   title: string;
@@ -21,6 +23,10 @@ interface StartScreenProps {
   selectedCategoryCount?: number;
   onCategoryCountChange?: (count:number)=>void;
   activeQuiz?: 1 | 2 | 3 | 4;
+  displayedQuiz?: 1 | 2 | 3 | 4;
+  switchingQuiz?: boolean;
+  switchError?: string;
+  onRetryQuiz?: () => void;
   footer?: ReactNode;
   onQuizChange: (quiz: 1 | 2 | 3 | 4) => void;
   onStart: (playerNames: string[], categoryCount: number, colors:string[]) => void;
@@ -38,6 +44,10 @@ export function StartScreen({
   subtitle,
   maxCategories, selectedCategoryCount, onCategoryCountChange,
   activeQuiz,
+  displayedQuiz,
+  switchingQuiz = false,
+  switchError = "",
+  onRetryQuiz,
   footer,
   onQuizChange,
   onStart,
@@ -50,6 +60,31 @@ export function StartScreen({
   preparedBonus,
 }: StartScreenProps) {
   const [launching, setLaunching] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const openingDecision = useRef<boolean | null>(null);
+  const titleRef = useRef<HTMLDivElement>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  const priorDisplayedQuiz = useRef(displayedQuiz);
+  const switchBusy = switchingQuiz || Boolean(switchError);
+  useLayoutEffect(() => {
+    if (openingDecision.current === null) {
+      openingDecision.current = !openingPlayed;
+      openingPlayed = true;
+    }
+    if (!openingDecision.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setOpening(true);
+    const timer = window.setTimeout(() => setOpening(false), 1750);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useLayoutEffect(() => {
+    const previous = priorDisplayedQuiz.current;
+    priorDisplayedQuiz.current = displayedQuiz;
+    if (previous === displayedQuiz || switchBusy || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setOpening(false);
+    const targets = [titleRef.current, settingsRef.current].filter((node): node is HTMLDivElement => node !== null);
+    const animation = gsap.fromTo(targets, { opacity: 0.25, y: 7 }, { opacity: 1, y: 0, duration: 0.48, stagger: 0.045, ease: "power3.out", clearProps: "opacity,transform", overwrite: "auto" });
+    return () => { animation.kill(); gsap.set(targets, { clearProps: "opacity,transform" }); };
+  }, [displayedQuiz, switchBusy]);
   const [preparingPhone, setPreparingPhone] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const launchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -123,7 +158,7 @@ export function StartScreen({
   const [localCatCount, setLocalCatCount] = useState(defaultCats);
   const catCount = Math.min(selectedCategoryCount ?? localCatCount,maxCategories);
   const setCatCount=(count:number)=>{setLocalCatCount(count);onCategoryCountChange?.(count);};
-  useAppVersionUpdate(autoUpdateAllowed && !launching && !preparingPhone && colorPicker === null, {
+  useAppVersionUpdate(autoUpdateAllowed && !switchBusy && !launching && !preparingPhone && colorPicker === null, {
     slot: activeQuiz,
     categoryCount: catCount,
   });
@@ -152,7 +187,7 @@ export function StartScreen({
     ? "" : `${window.location.origin}/mitraten/${preparedBonus!.session.code}`;
 
   const handleStart = () => {
-    if (launchTimer.current || launching) return;
+    if (launchTimer.current || launching || switchBusy) return;
     const final = names
       .slice(0, count)
       .map((n, i) => n.trim() || `Spieler ${i + 1}`);
@@ -182,8 +217,10 @@ export function StartScreen({
     "quiz-selection-active text-primary-foreground border-white/25";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 pt-28 pb-8">
-      <div className={`w-full max-w-2xl text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
+    <div className={`quiz-studio-start min-h-screen flex items-center justify-center px-4 pt-28 pb-8 ${opening ? "quiz-opening" : ""} ${switchingQuiz ? "quiz-studio-switching" : ""}`}>
+      <div className="quiz-studio-atmosphere" aria-hidden="true"><i /><i /><span /></div>
+      <div className={`relative w-full max-w-2xl text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
+        <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""}`}>
         <div className="quiz-entry-title">
         <h1
           className="quiz-title font-display text-5xl md:text-7xl text-foreground tracking-tight mb-3 uppercase"
@@ -202,6 +239,7 @@ export function StartScreen({
           </p>
         )}
 
+        </div>
         <div className="quiz-entry-panel glass-strong rounded-3xl p-6 md:p-8 glow-primary">
 
           {/* QUIZ AUSWAHL */}
@@ -217,7 +255,7 @@ export function StartScreen({
                   data-selection-value={quiz}
                   key={quiz}
                   aria-pressed={activeQuiz === quiz}
-                  onClick={() => onQuizChange(quiz)}
+                  onClick={() => { setOpening(false); setColorPicker(null); onQuizChange(quiz); }}
                   className={`${pillBase} h-12 text-sm ${
                     activeQuiz === quiz
                       ? pillActive
@@ -230,6 +268,8 @@ export function StartScreen({
             </SelectionTrack>
           </div>}
 
+          <div className="quiz-switch-area relative" aria-busy={switchingQuiz}>
+          <div ref={settingsRef} inert={switchBusy || undefined} className={switchBusy ? "quiz-switch-dim" : undefined}>
           {savedGame ? (
             <div className="quiz-entry-step space-y-4 text-left">
               <div className="rounded-2xl border border-primary/30 bg-primary/10 p-4 space-y-3">
@@ -374,6 +414,13 @@ export function StartScreen({
             Spiel starten
           </Button>
           </>}
+          </div>
+          {switchBusy && <div className="quiz-switch-curtain" role={switchError ? "alert" : "status"}>
+            <div className="quiz-switch-message">
+              {switchError ? <><p className="font-display text-lg">Quiz nicht verfügbar</p><p className="mt-2 text-sm text-muted-foreground">{switchError}</p><Button type="button" variant="outline" className="mt-4 rounded-xl" onClick={onRetryQuiz}>Erneut versuchen</Button></> : <><p className="text-[11px] uppercase tracking-[.24em] text-violet-200/75">Bühnenwechsel</p><p className="mt-2 font-display text-3xl text-foreground">Quiz {activeQuiz}</p><div className="quiz-prelude-line mx-auto mt-4" aria-hidden="true" /><span className="sr-only">Quiz wird geladen</span></>}
+            </div>
+          </div>}
+          </div>
         </div>
         <div className="quiz-entry-footer">{footer}</div>
       </div>
