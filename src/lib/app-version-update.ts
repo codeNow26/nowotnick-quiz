@@ -30,6 +30,9 @@ export function clearUpdateSelection() {
 
 /** Only mounted on the start screen: never refresh an active game or editor. */
 export function useAppVersionUpdate(enabled: boolean, selection: UpdateSelection) {
+  // The initial quiz load has finished before StartScreen mounts. Consume the
+  // resume record here, not during the initial effects (React Strict Mode can rerun those).
+  useEffect(() => { if (readUpdateSelection()) clearUpdateSelection(); }, []);
   const selectionRef = useRef(selection);
   useEffect(() => { selectionRef.current = selection; }, [selection]);
 
