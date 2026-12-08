@@ -327,6 +327,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const [saveGameError, setSaveGameError] = useState("");
   const [endingGame, setEndingGame] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [lobbyResetTarget, setLobbyResetTarget] = useState<SavedGame | null>(null);
   const endingGameRef = useRef(false);
   const storageKey = gameStorageKey(customId, gameBoard?.slot ?? quizSlot);
   const selectedSave = savedGames?.[gameStorageKey(customId, quizSlot)];
@@ -843,6 +844,31 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     if (endingGameRef.current) return;
     setConfirmResetOpen(true);
   };
+  // Reset the selected saved quiz directly from the lobby. Capture the target
+  // before confirmation so switching quiz slots cannot redirect the deletion.
+  const resetLobbySave = async () => {
+    if (!lobbyResetTarget || endingGameRef.current || screen !== "start") return;
+    const key = gameStorageKey(customId, lobbyResetTarget.board.slot);
+    setLobbyResetTarget(null);
+    endingGameRef.current = true;
+    setEndingGame(true);
+    try {
+      await pendingGameSave.current;
+      await deleteSavedGame(key);
+      setSavedGames(current => {
+        if (!current) return current;
+        const next = { ...current };
+        delete next[key];
+        return next;
+      });
+      setSaveGameError("");
+    } catch {
+      setSaveGameError("Spielstand konnte nicht gelöscht werden. Bitte versuche es erneut.");
+    } finally {
+      endingGameRef.current = false;
+      setEndingGame(false);
+    }
+  };
   const startNewGame = async () => {
     if (endingGameRef.current) return;
     setConfirmResetOpen(false);
@@ -906,7 +932,19 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   if (screen === "start") {
     return (
       <div className="relative">
+        {lobbyResetTarget && <ConfirmResetDialog
+          open
+          quizTitle={lobbyResetTarget.board.title}
+          answered={lobbyResetTarget.answered.flat().filter(Boolean).length}
+          total={lobbyResetTarget.answered.flat().length}
+          testSession={false}
+          cancelLabel="Abbrechen"
+          onCancel={() => setLobbyResetTarget(null)}
+          onConfirm={() => void resetLobbySave()}
+        />}
+        {endingGame && <div role="status" className="fixed inset-0 z-[1000] flex items-center justify-center bg-background/70 backdrop-blur-sm">Spielstand wird verarbeitet …</div>}
         {saveGameError && <p role="alert" className="fixed bottom-4 left-4 right-4 z-[250] mx-auto max-w-lg rounded-xl border border-amber-400/40 bg-background p-3 text-center text-sm text-amber-200">{saveGameError}</p>}
+        <div inert={endingGame || undefined}>
         <StartScreen
           title={meta.title}
           subtitle={meta.subtitle}
@@ -922,9 +960,9 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           switchingQuiz={loading}
           switchError={loadError}
           onRetryQuiz={() => void loadQuiz(quizSlot)}
-          autoUpdateAllowed={!activeBenniClip && !gameEntering && !loading && !loadError}
+          autoUpdateAllowed={!activeBenniClip && !gameEntering && !loading && !loadError && !lobbyResetTarget && !endingGame}
           footer={<div className="mt-5 flex flex-wrap justify-center gap-3 text-sm">{!customId && <CreateQuiz />}{customId && <Link to="/" className="rounded-xl border border-white/15 px-4 py-2">Zur Startseite</Link>}<Link to="/verwaltung" className="rounded-xl border border-white/15 px-4 py-2">Quiz-Verwaltung</Link></div>}
-          onQuizChange={slot => { if (slot !== quizSlot || loadError) void loadQuiz(slot); }}
+          onQuizChange={slot => { if (!endingGameRef.current && (slot !== quizSlot || loadError)) void loadQuiz(slot); }}
           preparedBonus={preparedBonus}
           phoneOnline={phoneOnline}
           onPrepareBonus={privateQuizExtrasEnabled && ((bonusConfig.enabled && bonusConfig.rounds.length > 0) || benniClips.length > 0) && editorSource
@@ -935,8 +973,9 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             : undefined}
           savedSlots={customId ? [] : ([1, 2, 3, 4] as const).filter(slot => Boolean(savedGames?.[gameStorageKey(undefined, slot)]))}
           savedGame={savedGames?.[gameStorageKey(customId, loadedSlot ?? quizSlot)]}
-          onResume={() => { if (!loading && !loadError && selectedSave) resumeSavedGame(selectedSave); }}
-          onStart={(names, count, colors) => { if (!loading && !loadError && editorSource) launchGame(names, count, colors); }}
+          onResume={() => { if (!endingGameRef.current && !loading && !loadError && selectedSave) resumeSavedGame(selectedSave); }}
+          onResetSavedGame={() => { if (!endingGameRef.current && !loading && !loadError && selectedSave) setLobbyResetTarget(selectedSave); }}
+          onStart={(names, count, colors) => { if (!endingGameRef.current && !loading && !loadError && editorSource) launchGame(names, count, colors); }}
         />
         {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
         <div className="quiz-lobby-toolbar fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
@@ -953,6 +992,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             <Pencil className="mr-2 h-4 w-4" />
             Fragen bearbeiten
           </Button>
+        </div>
         </div>
       </div>
     );
