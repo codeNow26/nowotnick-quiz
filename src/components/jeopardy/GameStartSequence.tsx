@@ -1,9 +1,12 @@
-import { useLayoutEffect, useRef, type Dispatch, type SetStateAction } from "react";
+import { useLayoutEffect, useRef, type Dispatch, type SetStateAction, type RefObject } from "react";
 import { gsap } from "gsap";
+
+export type CandidateOrigin = { left: number; top: number; width: number; height: number };
 
 export function useGameStartAnimation(
   entering: boolean,
   setEntering: Dispatch<SetStateAction<boolean>>,
+  candidateOrigins: RefObject<CandidateOrigin[]>,
 ) {
   const stageRef = useRef<HTMLDivElement>(null);
 
@@ -11,7 +14,7 @@ export function useGameStartAnimation(
     const stage = stageRef.current;
     if (!entering || !stage) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const finish = () => setEntering(false);
+    const finish = () => { candidateOrigins.current = []; setEntering(false); };
     if (motion.matches) {
       finish();
       return;
@@ -42,11 +45,6 @@ export function useGameStartAnimation(
       // Reveal the board as one surface first. The rows settle a few pixels later.
       sequence
         .from(stage.querySelector("header"), { opacity: 0, y: 3, duration: 0.23 }, 0)
-        .from(
-          players,
-          { opacity: 0, y: 4, duration: 0.26, stagger: { amount: 0.055 }, ease: "power2.out" },
-          0,
-        )
         .from(viewport, { opacity: 0, duration: 0.24, ease: "sine.out" }, 0)
         .from(headers, { y: 3, duration: 0.27, ease: "power2.out" }, 0.02)
         .from(
@@ -62,6 +60,28 @@ export function useGameStartAnimation(
           },
           0.045,
         );
+
+      // Match the actual lobby card rectangles to the scoreboard by player index.
+      // No DOM clones, shared global IDs or fixed viewport assumptions.
+      players.forEach((player, index) => {
+        const source = candidateOrigins.current[index];
+        const target = player.getBoundingClientRect();
+        const visible = source && source.width > 0 && source.height > 0 &&
+          source.top >= 0 && source.top + source.height <= window.innerHeight &&
+          target.width > 0 && target.height > 0;
+        if (!visible) {
+          sequence.from(player, { opacity: 0, y: 5, duration: 0.28, ease: "power2.out" }, index * 0.025);
+          return;
+        }
+        const x = source.left + source.width / 2 - (target.left + target.width / 2);
+        const y = source.top + source.height / 2 - (target.top + target.height / 2);
+        sequence.set(player, { zIndex: 30 }, 0)
+          .fromTo(player,
+            { x, y, scaleX: source.width / target.width, scaleY: source.height / target.height, opacity: .8, transformOrigin: "50% 50%" },
+            { x: 0, y: 0, scaleX: 1, scaleY: 1, opacity: 1, duration: .52, ease: "power3.inOut" },
+            index * .035)
+          .set(player, { clearProps: "zIndex" }, .52 + index * .035);
+      });
 
       headers.forEach((header, i) => {
         const glint = header.querySelector(".quiz-launch-edge");
@@ -83,7 +103,7 @@ export function useGameStartAnimation(
       context.revert();
       document.documentElement.classList.remove("quiz-launch-scroll-lock");
     };
-  }, [entering, setEntering]);
+  }, [entering, setEntering, candidateOrigins]);
 
   return stageRef;
 }

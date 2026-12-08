@@ -21,7 +21,7 @@ import { Link } from "@tanstack/react-router";
 import { CreateQuiz } from "./CreateQuiz";
 import { StartScreen } from "@/components/jeopardy/StartScreen";
 import { Board } from "@/components/jeopardy/Board";
-import { useGameStartAnimation } from "./GameStartSequence";
+import { useGameStartAnimation, type CandidateOrigin } from "./GameStartSequence";
 import { readPlayerPreferences, normalizeColors } from "@/lib/player-preferences";
 import { QuestionModal } from "@/components/jeopardy/QuestionModal";
 import {
@@ -108,7 +108,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
       window.removeEventListener("keydown", unlockBenniAudio);
     };
   }, []);
-  const gameStageRef = useGameStartAnimation(gameEntering, setGameEntering);
+  const candidateOrigins = useRef<CandidateOrigin[]>([]);
+  const gameStageRef = useGameStartAnimation(gameEntering, setGameEntering, candidateOrigins);
   const ambientEventRef = useRef<HTMLDivElement>(null);
 
   const pulseBackground = (color: string, x = 50, y = 50) => {
@@ -668,6 +669,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         variant="outline"
         size="icon"
         onClick={toggleMusic}
+        aria-pressed={musicPlaying}
+        aria-label={musicPlaying ? "Musik ausschalten" : "Musik einschalten"}
         className={`h-11 w-11 rounded-full border-primary/50 backdrop-blur-md transition-all duration-300 ${
           musicPlaying
             ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90"
@@ -698,6 +701,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             ? "bg-primary text-primary-foreground"
             : "bg-background/70 text-primary hover:bg-primary hover:text-primary-foreground"
         }`}
+        aria-label="Lautstärke"
+        aria-expanded={showVolume}
         title="Lautstärke"
       >
         <SlidersHorizontal className="h-5 w-5" />
@@ -706,6 +711,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         <div className="absolute right-0 top-full z-[60] mt-2 flex items-center gap-2 glass px-3 py-2 rounded-2xl border border-white/10 backdrop-blur-md">
           <input
             type="range"
+            aria-label="Musiklautstärke"
             min="0"
             max="1"
             step="0.05"
@@ -961,7 +967,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           switchError={loadError}
           onRetryQuiz={() => void loadQuiz(quizSlot)}
           autoUpdateAllowed={!activeBenniClip && !gameEntering && !loading && !loadError && !lobbyResetTarget && !endingGame}
-          footer={<div className="mt-5 flex flex-wrap justify-center gap-3 text-sm">{!customId && <CreateQuiz />}{customId && <Link to="/" className="rounded-xl border border-white/15 px-4 py-2">Zur Startseite</Link>}<Link to="/verwaltung" className="rounded-xl border border-white/15 px-4 py-2">Quiz-Verwaltung</Link></div>}
+          footer={<nav aria-label="Quiz verwalten" className="lobby-footer-actions">{!customId && <CreateQuiz />}{customId && <Link to="/">Zur Startseite</Link>}<Link to="/verwaltung">Quiz-Verwaltung</Link></nav>}
           onQuizChange={slot => { if (!endingGameRef.current && (slot !== quizSlot || loadError)) void loadQuiz(slot); }}
           preparedBonus={preparedBonus}
           phoneOnline={phoneOnline}
@@ -971,16 +977,21 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
                 setPreparedBonus({session, roster: JSON.stringify(phonePlayers), quizId: editorSource.id});
               }
             : undefined}
-          savedSlots={customId ? [] : ([1, 2, 3, 4] as const).filter(slot => Boolean(savedGames?.[gameStorageKey(undefined, slot)]))}
+          savedQuizProgress={customId ? {} : Object.fromEntries(([1, 2, 3, 4] as const).flatMap(slot => {
+            const save = savedGames?.[gameStorageKey(undefined, slot)];
+            return save ? [[slot, { answered: save.answered.flat().filter(Boolean).length, total: save.answered.flat().length }] as const] : [];
+          }))}
           savedGame={savedGames?.[gameStorageKey(customId, loadedSlot ?? quizSlot)]}
           onResume={() => { if (!endingGameRef.current && !loading && !loadError && selectedSave) resumeSavedGame(selectedSave); }}
           onResetSavedGame={() => { if (!endingGameRef.current && !loading && !loadError && selectedSave) setLobbyResetTarget(selectedSave); }}
-          onStart={(names, count, colors) => { if (!endingGameRef.current && !loading && !loadError && editorSource) launchGame(names, count, colors); }}
+          onStart={(names, count, colors, origins) => { if (!endingGameRef.current && !loading && !loadError && editorSource) { candidateOrigins.current = origins ?? []; launchGame(names, count, colors); } }}
         />
         {privateQuizExtrasEnabled && activeBenniClip && <BenniClipPlayer clip={activeBenniClip} onClose={closeBenniClip} />}
         <div className="quiz-lobby-toolbar fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
-          <FullscreenButton compact />
-          <MusicControls />
+          <div className="lobby-toolbar-group" role="group" aria-label="Anzeige und Ton">
+            <FullscreenButton compact />
+            <MusicControls />
+          </div>
           <Button
             variant="outline"
             disabled={loading || !!loadError || !editorSource}

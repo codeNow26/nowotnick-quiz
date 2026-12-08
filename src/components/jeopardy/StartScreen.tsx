@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectionTrack } from "./SelectionTrack";
+import type { CandidateOrigin } from "./GameStartSequence";
 import { CheckCircle2, Smartphone, Play, Save, ChevronDown, Pencil } from "lucide-react";
 import type { SavedGame } from "@/lib/saved-game";
 import { PairingQrCode } from "./PairingQrCode";
@@ -30,8 +31,8 @@ interface StartScreenProps {
   onRetryQuiz?: () => void;
   footer?: ReactNode;
   onQuizChange: (quiz: 1 | 2 | 3 | 4) => void;
-  onStart: (playerNames: string[], categoryCount: number, colors:string[]) => void;
-  savedSlots?: readonly (1 | 2 | 3 | 4)[];
+  onStart: (playerNames: string[], categoryCount: number, colors:string[], origins?: CandidateOrigin[]) => void;
+  savedQuizProgress?: Partial<Record<1 | 2 | 3 | 4, { answered: number; total: number }>>;
   savedGame?: SavedGame;
   onResume?: () => void;
   onResetSavedGame?: () => void;
@@ -53,7 +54,7 @@ export function StartScreen({
   footer,
   onQuizChange,
   onStart,
-  savedSlots = [],
+  savedQuizProgress = {},
   savedGame,
   onResume,
   onResetSavedGame,
@@ -214,8 +215,12 @@ export function StartScreen({
       onStart(final, Math.min(catCount, maxCategories), gameColors);
       return;
     }
+    const origins = Array.from(playerFieldsRef.current?.querySelectorAll<HTMLElement>(".candidate-card") ?? []).map(card => {
+      const { left, top, width, height } = card.getBoundingClientRect();
+      return { left, top, width, height };
+    });
     setLaunching(true);
-    launchTimer.current = setTimeout(() => onStart(final, Math.min(catCount, maxCategories), gameColors), departureMs);
+    launchTimer.current = setTimeout(() => onStart(final, Math.min(catCount, maxCategories), gameColors, origins), departureMs);
   };
 
   const catOptions = Array.from(
@@ -260,7 +265,10 @@ export function StartScreen({
             <h2 className="lobby-section-label">Quiz auswählen</h2>
 
             <SelectionTrack value={activeQuiz} className="lobby-quiz-options">
-              {([1, 2, 3, 4] as const).map((quiz) => (
+              {([1, 2, 3, 4] as const).map((quiz) => {
+                const progress = savedQuizProgress[quiz];
+                const percent = progress && progress.total > 0 ? Math.min(100, Math.max(0, progress.answered / progress.total * 100)) : 0;
+                return (
                 <button
                   data-selection-value={quiz}
                   key={quiz}
@@ -278,9 +286,16 @@ export function StartScreen({
                       : pillIdle
                   }`}
                 >
-                  <span className="lobby-quiz-option-content"><span>Quiz {quiz}</span>{savedSlots.includes(quiz) && <span className="lobby-saved-note"><Save className="h-3 w-3" aria-hidden="true" /> Spielstand</span>}</span>
+                  <span className="lobby-quiz-option-content">
+                    <span className="lobby-quiz-caption">Quiz</span>
+                    <span className="lobby-quiz-index">{String(quiz).padStart(2, "0")}</span>
+                    {progress ? <span className="lobby-quiz-progress">
+                      <span className="lobby-quiz-progress-label"><span>Spielstand</span><span className="tabular-nums">{progress.answered}/{progress.total}</span></span>
+                      <span className="lobby-quiz-progress-track" aria-hidden="true"><span style={{ width: percent + "%" }} /></span>
+                    </span> : <span className="lobby-quiz-ready">Bereit</span>}
+                  </span>
                 </button>
-              ))}
+              );})}
             </SelectionTrack>
           </section>}
 
@@ -302,10 +317,11 @@ export function StartScreen({
               <p className="text-xs text-center text-muted-foreground">Du kannst jederzeit ein anderes Quiz auswählen. Dein Spielstand bleibt erhalten.</p>
             </div>
           ) : <>
+          <div className="lobby-round-config">
           {/* SPIELERANZAHL */}
 
           <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Spieler">
-            <h2 className="lobby-section-label">Anzahl der Spieler</h2>
+            <h2 className="lobby-section-label">Spieleranzahl</h2>
             <SelectionTrack value={count} className="lobby-number-options lobby-player-options">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <button
@@ -328,7 +344,7 @@ export function StartScreen({
           {/* KATEGORIEN */}
 
           <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Kategorien">
-            <h2 className="lobby-section-label">Anzahl der Kategorien</h2>
+            <h2 className="lobby-section-label">Kategorien</h2>
             <SelectionTrack value={catCount} className="lobby-number-options lobby-category-options">
               {catOptions.map((n) => (
                 <button
@@ -347,6 +363,8 @@ export function StartScreen({
               ))}
             </SelectionTrack>
           </section>
+
+          </div>
 
           {/* SPIELERNAMEN */}
 
@@ -374,7 +392,7 @@ export function StartScreen({
                           value={names[i]}
                           onChange={(e) => updateName(i, e.target.value)}
                           placeholder="Name eingeben"
-                          className="lobby-player-input candidate-input"
+                          className="lobby-player-input candidate-input" data-filled={!!names[i]?.trim() || undefined}
                         />
                         <Pencil className="candidate-edit-icon" aria-hidden="true" />
                       </div>
@@ -427,7 +445,11 @@ export function StartScreen({
           )}
 
           <div className="lobby-launch-area">
-            <div className="lobby-round-summary" aria-label="Spielübersicht"><span><strong>{count}</strong> Spieler</span><span><strong>{catCount}</strong> {catCount === 1 ? "Kategorie" : "Kategorien"}</span><span><strong>{catCount * questionRows}</strong> Fragen</span></div>
+            <div className="lobby-round-summary" aria-label="Spielübersicht">
+              <span><strong>{count}</strong><span>Spieler</span></span>
+              <span><strong>{catCount}</strong><span>{catCount === 1 ? "Kategorie" : "Kategorien"}</span></span>
+              <span><strong>{catCount * questionRows}</strong><span>Fragen</span></span>
+            </div>
           <Button
             onClick={handleStart}
             disabled={launching}
