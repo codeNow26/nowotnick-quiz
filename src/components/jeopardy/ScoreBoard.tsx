@@ -1,6 +1,6 @@
 import { playerColor } from "@/lib/jeopardy-data";
 import { useEffect, useLayoutEffect, useState, useRef, type CSSProperties } from "react";
-import { Check, Crown, Pencil, X, ArrowRight } from "lucide-react";
+import { Check, Crown, Pencil, X } from "lucide-react";
 interface Player {
   color?: string;
   name: string;
@@ -139,7 +139,7 @@ export function ScoreBoard({
     <div className="quiz-turn-scoreboard">
       {turnPlayer && turnPlayerIndex !== undefined && (
         <div className="quiz-turn-announcement" role="status" style={{ "--turn-color": playerColor(turnPlayerIndex, turnPlayer.color) } as CSSProperties}>
-          <span className="quiz-turn-announcement-mark" aria-hidden="true"><ArrowRight /></span>
+          <span className="quiz-turn-announcement-mark" aria-hidden="true" />
           <span className="quiz-turn-announcement-text"><strong>{turnPlayer.name}</strong> wählt die nächste Frage</span>
         </div>
       )}
@@ -278,7 +278,7 @@ export function ScoreBoard({
                 disabled={turnSelectionDisabled}
                 onClick={() => onTurnChange?.(i)}
               >
-                <ArrowRight aria-hidden="true" />
+                {isTurn && <span className="quiz-turn-control-dot" aria-hidden="true" />}
                 <span>{isTurn ? "Am Zug" : "Dran nehmen"}</span>
               </button>
             )}
