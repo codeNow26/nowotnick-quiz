@@ -1,4 +1,5 @@
 import { EstimateRound } from "./EstimateRound";
+import { OrderSorter, OrderSolution, type OrderItem } from "./OrderSorter";
 import { RevealMedia } from "./RevealMedia";
 import { LocationImage } from "./LocationImage";
 import { estimateSettings, estimateHit, estimateToleranceLabel, revealSettings, revealValue, REVEAL_STAGES, locationSettings, locationHit, formatError, type FormatAttempt, type FormatRound, type RoundAction, type ImagePoint } from "@/lib/question-formats";
@@ -11,13 +12,10 @@ import { createPortal } from "react-dom";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
-  ArrowLeft,
-  ArrowRight,
   Check,
   Timer,
   X,
   Eye,
-  GripVertical,
   Maximize2,
   Lightbulb,
   Trophy,
@@ -43,15 +41,15 @@ interface QuestionModalProps {
   ) => void;
   onClose: () => void;
 }
-function shuffleItems(items: string[]) {
-  const shuffled = [...items];
+function shuffleItems(items: string[]): OrderItem[] {
+  const shuffled = items.map((value, id) => ({ value, id }));
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
   if (
     shuffled.length > 1 &&
-    shuffled.every((item, index) => item === items[index])
+    shuffled.every((item, index) => item.value === items[index])
   ) {
     [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
   }
@@ -97,9 +95,7 @@ function QuestionModalContent({
   const lockedChoiceRef = useRef<number | null>(null);
   const resolvedRef = useRef(false);
   const [orderedItems, setOrderedItems] =
-    useState<string[]>([]);
-  const [draggedIndex, setDraggedIndex] =
-    useState<number | null>(null);
+    useState<OrderItem[]>([]);
   const [imageExpanded, setImageExpanded] =
     useState<"question" | "answer" | null>(null);
   const [revealedHintCount, setRevealedHintCount] =
@@ -115,7 +111,6 @@ function QuestionModalContent({
       setSelectedChoice(null);
       lockedChoiceRef.current = null;
       resolvedRef.current = false;
-      setDraggedIndex(null);
       setImageExpanded(null);
       setRevealedHintCount(0);
       if (
@@ -176,12 +171,6 @@ function QuestionModalContent({
     question.type === "order" &&
     (question.orderItems?.length ?? 0) >= 2;
   const correctOrder = question.orderItems ?? [];
-  const orderIsCorrect =
-    isOrderQuestion &&
-    orderedItems.length === correctOrder.length &&
-    orderedItems.every(
-      (item, index) => item === correctOrder[index]
-    );
   const availableHints =
     question.type === "hint"
       ? (question.hints ?? []).filter((hint) => hint.trim())
@@ -232,32 +221,6 @@ function QuestionModalContent({
     resolvedRef.current = true;
     const attempt: FormatAttempt | undefined=isEstimate?{estimate:guess}:isLocation?{pin:guessedPin}:undefined;
     onResolve(player, correct, currentValue, selectedChoice, attempt);
-  };
-  const moveOrderItem = (
-    from: number,
-    to: number
-  ) => {
-    if (
-      revealed ||
-      to < 0 ||
-      to >= orderedItems.length ||
-      from === to
-    ) {
-      return;
-    }
-    setOrderedItems((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
-      return next;
-    });
-  };
-  const handleDrop = (targetIndex: number) => {
-    if (draggedIndex === null) {
-      return;
-    }
-    moveOrderItem(draggedIndex, targetIndex);
-    setDraggedIndex(null);
   };
   const timerClass =
     timeLeft !== null &&
@@ -822,127 +785,10 @@ function QuestionModalContent({
                       "\n"
                     )}
                   </p>
-                  <div className="mt-8 space-y-3">
-                    <p className="text-xs text-muted-foreground uppercase tracking-[0.18em]">
-                      Ziehen oder mit den Pfeilen verschieben
-                    </p>
-                    <div className="flex flex-wrap items-stretch justify-center gap-2">
-                      {orderedItems.map(
-                        (item, index) => (
-                          <div
-                            key={`${item}-${index}`}
-                            draggable
-                            onDragStart={() =>
-                              setDraggedIndex(index)
-                            }
-                            onDragEnd={() =>
-                              setDraggedIndex(null)
-                            }
-                            onDragOver={(event) =>
-                              event.preventDefault()
-                            }
-                            onDrop={() =>
-                              handleDrop(index)
-                            }
-                            className={`
-                              flex
-                              items-center
-                              gap-1
-                              rounded-xl
-                              border
-                              bg-white/[0.05]
-                              px-2 py-2
-                              transition-all
-                              duration-200
-                              ${
-                                draggedIndex === index
-                                  ? "border-primary/70 opacity-50"
-                                  : "border-white/10 hover:border-primary/40 hover:bg-primary/[0.08]"
-                              }
-                            `}
-                          >
-                            <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-muted-foreground" />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                moveOrderItem(
-                                  index,
-                                  index - 1
-                                )
-                              }
-                              disabled={index === 0}
-                              className="p-1 rounded-md text-muted-foreground hover:text-foreground disabled:opacity-20"
-                              title="Nach links"
-                            >
-                              <ArrowLeft className="h-4 w-4" />
-                            </button>
-                            <span className="px-2 py-1 font-semibold normal-case whitespace-nowrap">
-                              {item}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                moveOrderItem(
-                                  index,
-                                  index + 1
-                                )
-                              }
-                              disabled={
-                                index ===
-                                orderedItems.length - 1
-                              }
-                              className="p-1 rounded-md text-muted-foreground hover:text-foreground disabled:opacity-20"
-                              title="Nach rechts"
-                            >
-                              <ArrowRight className="h-4 w-4" />
-                            </button>
-                          </div>
-                        )
-                      )}
-                    </div>
-                  </div>
+                  <OrderSorter items={orderedItems} onChange={setOrderedItems} />
                 </>
               ) : (
-                <div className="space-y-5 animate-in fade-in zoom-in-95 duration-300">
-                  <div
-                    className={`
-                      mx-auto
-                      inline-flex
-                      rounded-xl
-                      border
-                      px-4 py-2
-                      text-sm
-                      font-semibold
-                      ${
-                        orderIsCorrect
-                          ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-300"
-                          : "border-destructive/30 bg-destructive/10 text-destructive"
-                      }
-                    `}
-                  >
-                    {orderIsCorrect
-                      ? "✓ Reihenfolge stimmt!"
-                      : "✗ Nicht ganz – richtige Reihenfolge:"}
-                  </div>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    {correctOrder.map(
-                      (item, index) => (
-                        <div
-                          key={`${item}-${index}`}
-                          className="flex items-center gap-2"
-                        >
-                          <span className="rounded-xl border border-emerald-400/25 bg-emerald-500/[0.08] px-4 py-2.5 font-semibold">
-                            {item}
-                          </span>
-                          {index <
-                            correctOrder.length - 1 && (
-                            <ArrowRight className="h-4 w-4 text-emerald-400/60" />
-                          )}
-                        </div>
-                      )
-                    )}
-                  </div>
-                </div>
+                <OrderSolution items={orderedItems} correct={correctOrder} review={!!review} />
               )}
               {revealed && renderAnswerImage()}
             </div>
