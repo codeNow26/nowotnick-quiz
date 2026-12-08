@@ -1,6 +1,6 @@
 import { playerColor } from "@/lib/jeopardy-data";
 import { useEffect, useLayoutEffect, useState, useRef, type CSSProperties } from "react";
-import { Check, Crown, Pencil, X } from "lucide-react";
+import { Check, Crown, Pencil, X, ArrowRight } from "lucide-react";
 interface Player {
   color?: string;
   name: string;
@@ -14,6 +14,9 @@ export interface ScorePopup {
 interface ScoreBoardProps {
   players: Player[];
   scorePopups?: ScorePopup[];
+  turnPlayerIndex?: number;
+  turnSelectionDisabled?: boolean;
+  onTurnChange?: (index: number) => void;
   onScoreChange?: (
     playerIndex: number,
     newScore: number
@@ -58,6 +61,9 @@ export function ScoreBoard({
   players,
   scorePopups = [],
   onScoreChange,
+  turnPlayerIndex,
+  turnSelectionDisabled = false,
+  onTurnChange,
 }: ScoreBoardProps) {
   const [editingPlayer, setEditingPlayer] =
     useState<number | null>(null);
@@ -128,7 +134,15 @@ export function ScoreBoard({
     setEditingPlayer(null);
     setEditValue("");
   };
+  const turnPlayer = turnPlayerIndex === undefined ? undefined : players[turnPlayerIndex];
   return (
+    <div className="quiz-turn-scoreboard">
+      {turnPlayer && turnPlayerIndex !== undefined && (
+        <div className="quiz-turn-announcement" role="status" style={{ "--turn-color": playerColor(turnPlayerIndex, turnPlayer.color) } as CSSProperties}>
+          <span className="quiz-turn-announcement-mark" aria-hidden="true"><ArrowRight /></span>
+          <span className="quiz-turn-announcement-text"><strong>{turnPlayer.name}</strong> wählt die nächste Frage</span>
+        </div>
+      )}
     <div ref={grid} className="quiz-player-grid grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3" style={{ "--quiz-players": Math.max(1, players.length) } as CSSProperties}>
       {players.map((p, i) => {
         const isLeader =
@@ -138,10 +152,13 @@ export function ScoreBoard({
           (popup) => popup.playerIndex === i
         );
         const isEditing = editingPlayer === i;
+        const isTurn = turnPlayerIndex === i;
+        const showTurnControl = turnPlayerIndex !== undefined && !!onTurnChange;
         return (
           <div
             key={i}
             data-leading={isLeader || undefined}
+            data-current-turn={isTurn || undefined}
             style={{"--entry-delay": `${i * 35}ms`, "--player-color": playerColor(i,p.color)} as CSSProperties}
             className={`
               quiz-player-card group/player
@@ -251,6 +268,20 @@ export function ScoreBoard({
               <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: playerColor(i, p.color) }} />
               {p.name}
             </div>
+            {showTurnControl && (
+              <button
+                type="button"
+                className="quiz-turn-control"
+                aria-pressed={isTurn}
+                aria-label={isTurn ? `${p.name} ist am Zug` : `${p.name} ist als Nächstes dran`}
+                title={isTurn ? "Aktuell am Zug" : "Diesen Spieler als Nächstes auswählen"}
+                disabled={turnSelectionDisabled}
+                onClick={() => onTurnChange?.(i)}
+              >
+                <ArrowRight aria-hidden="true" />
+                <span>{isTurn ? "Am Zug" : "Dran nehmen"}</span>
+              </button>
+            )}
             {/* Punktestand / Bearbeitung */}
             {isEditing ? (
               <div className="relative z-10 flex items-center justify-center gap-1 mt-1">
@@ -407,6 +438,7 @@ export function ScoreBoard({
           </div>
         );
       })}
+    </div>
     </div>
   );
 }
