@@ -375,6 +375,7 @@ export function StartScreen({
                 <div key={i} className="quiz-player-entry text-left" style={{ "--lobby-player-color": playerColors[i] } as CSSProperties}>
                   <div className="lobby-player-row candidate-card">
                     <button type="button" className="candidate-color-control" aria-label={`Farbe für Spieler ${i+1}: ${PLAYER_PALETTE.find(p=>p.color===playerColors[i])?.name ?? 'Nicht ausgewählt'}`} title="Spielerfarbe ändern" aria-expanded={colorPicker===i} onClick={()=>setColorPicker(colorPicker===i?null:i)}>
+                      <span className="start-player-surface" aria-hidden="true" />
                       <svg className="candidate-color-art" viewBox="0 0 84 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
                         <path d="M-25 91C-3 15 19-4 86-24L111 7C48 16 31 44 31 91Z" fill="currentColor" opacity=".34"/>
                         <path d="M-13 91C4 40 30 18 98 0L111 22C54 34 44 57 42 91Z" fill="currentColor" opacity=".40"/>

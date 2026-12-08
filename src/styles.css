@@ -1584,6 +1584,58 @@ html.quiz-launch-scroll-lock body {
   filter: none;
   transition: background-color 380ms ease, border-color 380ms ease;
 }
+.candidate-color-control .start-player-surface {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --surface-deep: color-mix(in oklch, currentColor 12%, #17142e);
+  --surface-flow: color-mix(in oklch, currentColor 38%, transparent);
+  --surface-sheen: color-mix(in oklch, currentColor 25%, transparent);
+}
+.quiz-player-entry:nth-child(6n + 1) .start-player-surface { --surface-phase: -7s; }
+.quiz-player-entry:nth-child(6n + 2) .start-player-surface { --surface-phase: -21s; }
+.quiz-player-entry:nth-child(6n + 3) .start-player-surface { --surface-phase: -36s; }
+.quiz-player-entry:nth-child(6n + 4) .start-player-surface { --surface-phase: -52s; }
+.quiz-player-entry:nth-child(6n + 5) .start-player-surface { --surface-phase: -13s; }
+.quiz-player-entry:nth-child(6n + 6) .start-player-surface { --surface-phase: -43s; }
+.start-player-surface::before,
+.start-player-surface::after {
+  content: "";
+  position: absolute;
+  inset: -45% -9%;
+}
+.start-player-surface::before {
+  background:
+    radial-gradient(ellipse 42% 63% at 27% 72%, var(--surface-deep), transparent 100%),
+    radial-gradient(ellipse 51% 58% at 74% 44%, var(--surface-flow) 12%, transparent 100%);
+  transform: translate(-2%, 1%) rotate(-2deg) scale(1.03, 1.04);
+}
+.start-player-surface::after {
+  background: radial-gradient(ellipse 44% 34% at 69% 52%, var(--surface-sheen), transparent 100%);
+  opacity: 0.8;
+  transform: translate(2%, -3%) rotate(2deg) scale(1.01, 1.09);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .start-player-surface::before {
+    animation: start-player-flow 53s ease-in-out var(--surface-phase, -7s) infinite alternate;
+  }
+  .start-player-surface::after {
+    animation: start-player-sheen 71s ease-in-out calc(var(--surface-phase, -7s) - 13s) infinite alternate;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .start-player-surface::after { transition: opacity 750ms ease-out; }
+  .candidate-color-control:hover .start-player-surface::after { opacity: 0.98; }
+}
+@keyframes start-player-flow {
+  48% { transform: translate(5%, -7%) rotate(2.5deg) scale(1.08, 0.96); }
+  100% { transform: translate(-5%, 6%) rotate(-3deg) scale(0.99, 1.1); }
+}
+@keyframes start-player-sheen {
+  54% { transform: translate(-6%, 5%) rotate(-3deg) scale(1.09, 0.92); }
+  100% { transform: translate(6%, -6%) rotate(3deg) scale(0.99, 1.12); }
+}
 .candidate-color-art {
   position: absolute;
   inset: 0;
