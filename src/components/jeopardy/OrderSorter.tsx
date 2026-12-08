@@ -17,8 +17,10 @@ type Drag = {
   original: OrderItem[]; moving: boolean;
 };
 
-function useHorizontal(values: string[], width: number) {
-  return values.length <= 8 && values.every(value => value.length <= 10) && width >= values.length * 76;
+function fitsHorizontal(values: string[], width: number) {
+  const longest = Math.max(0, ...values.map(value => value.length));
+  return values.length >= 2 && values.length <= 8 && longest <= 10 &&
+    width >= values.length * Math.max(76, longest * 10 + 16);
 }
 
 function useMeasuredWidth() {
@@ -29,6 +31,7 @@ function useMeasuredWidth() {
     if (!node) return;
     const measure = () => setWidth(node.clientWidth);
     measure();
+    if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
@@ -47,10 +50,16 @@ export function OrderSorter({ items, onChange }: { items: OrderItem[]; onChange:
   order.current = items;
   const drag = useRef<Drag | null>(null);
   const before = useRef<Map<number, DOMRect> | null>(null);
+  const scrollFrame = useRef<number | null>(null);
+  const pointer = useRef({ x: 0, y: 0 });
+  const settle = useRef<{ id: number; rect: DOMRect } | null>(null);
+  useLayoutEffect(() => () => {
+    if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
+  }, []);
   const [floating, setFloating] = useState<{id: number; x: number; y: number; width: number; height: number} | null>(null);
   const [picked, setPicked] = useState<number | null>(null);
   const [announcement, setAnnouncement] = useState("");
-  const horizontal = useHorizontal(items.map(item => item.value), width);
+  const horizontal = fitsHorizontal(items.map(item => item.value), width);
   const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function snapshot() {
@@ -96,17 +105,14 @@ export function OrderSorter({ items, onChange }: { items: OrderItem[]; onChange:
     grid.current.setPointerCapture(event.pointerId);
   }
 
-  function pointerMove(event: PointerEvent<HTMLDivElement>) {
+  function updateDrag(clientX: number, clientY: number) {
     const d = drag.current, node = grid.current;
-    if (!d || d.pointer !== event.pointerId || !node) return;
-    if (!d.moving && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < 6) return;
-    d.moving = true;
-    setPicked(null);
+    if (!d || !node) return;
     const bounds = node.getBoundingClientRect();
     const scaleX = bounds.width / node.offsetWidth || 1;
     const scaleY = bounds.height / node.offsetHeight || 1;
-    const left = event.clientX - d.offsetX;
-    const top = event.clientY - d.offsetY;
+    const left = clientX - d.offsetX;
+    const top = clientY - d.offsetY;
     setFloating({ id: d.id, x: (left - bounds.left) / scaleX, y: (top - bounds.top) / scaleY,
       width: d.width / scaleX, height: d.height / scaleY });
     // Compare the dragged card center against stable numbered slots, not
@@ -121,6 +127,47 @@ export function OrderSorter({ items, onChange }: { items: OrderItem[]; onChange:
     });
     move(d.id, target);
   }
+
+  function pointerMove(event: PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || d.pointer !== event.pointerId) return;
+    if (!d.moving && Math.hypot(event.clientX - d.startX, event.clientY - d.startY) < 6) return;
+    pointer.current = { x: event.clientX, y: event.clientY };
+    if (!d.moving) {
+      d.moving = true;
+      setPicked(null);
+      const region = grid.current?.closest<HTMLElement>(".question-dialog-body");
+      if (region && !horizontal) {
+        const scroll = () => {
+          if (!drag.current?.moving) { scrollFrame.current = null; return; }
+          const rect = region.getBoundingClientRect();
+          const y = pointer.current.y;
+          const speed = y < rect.top + 44 ? -Math.min(14, (rect.top + 44 - y) / 3)
+            : y > rect.bottom - 44 ? Math.min(14, (y - rect.bottom + 44) / 3) : 0;
+          const old = region.scrollTop;
+          if (speed) region.scrollTop += speed;
+          if (region.scrollTop !== old) updateDrag(pointer.current.x, y);
+          scrollFrame.current = requestAnimationFrame(scroll);
+        };
+        scrollFrame.current = requestAnimationFrame(scroll);
+      }
+    }
+    updateDrag(event.clientX, event.clientY);
+  }
+
+  useLayoutEffect(() => {
+    if (floating || !settle.current) return;
+    const { id, rect } = settle.current;
+    settle.current = null;
+    const card = grid.current?.querySelector<HTMLElement>(`[data-order-id="${id}"]`);
+    if (!card || reduce()) return;
+    card.getAnimations().forEach(animation => animation.cancel());
+    const end = card.getBoundingClientRect();
+    card.animate([
+      { transform: `translate(${rect.left - end.left}px,${rect.top - end.top}px)` },
+      { transform: "translate(0,0)" }
+    ], { duration: 230, easing: "cubic-bezier(.22,1,.36,1)" });
+  }, [floating]);
 
   function choose(id: number) {
     if (picked === id) { setPicked(null); return; }
@@ -137,6 +184,14 @@ export function OrderSorter({ items, onChange }: { items: OrderItem[]; onChange:
     const d = drag.current;
     if (!d || d.pointer !== event.pointerId) return;
     drag.current = null;
+    if (scrollFrame.current !== null) {
+      cancelAnimationFrame(scrollFrame.current);
+      scrollFrame.current = null;
+    }
+    if (d.moving && !cancel) {
+      const ghost = grid.current?.querySelector(".quiz-order-floating");
+      if (ghost) settle.current = { id: d.id, rect: ghost.getBoundingClientRect() };
+    }
     if (cancel && d.moving) {
       snapshot(); order.current = d.original; onChange(d.original);
       setAnnouncement("Verschieben abgebrochen.");
@@ -188,7 +243,7 @@ export function OrderSorter({ items, onChange }: { items: OrderItem[]; onChange:
 
 export function OrderSolution({ items, correct, review }: { items: OrderItem[]; correct: string[]; review: boolean }) {
   const { ref, width } = useMeasuredWidth();
-  const horizontal = useHorizontal(correct, width);
+  const horizontal = fitsHorizontal(correct, width);
   const matches = items.filter((item, index) => item.value === correct[index]).length;
   const showAttempt = !review && items.length === correct.length;
   const render = (values: string[], attempt: boolean) => (
