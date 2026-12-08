@@ -9,11 +9,12 @@ interface ConfirmResetDialogProps {
   answered: number;
   total: number;
   testSession: boolean;
+  cancelLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
-export function ConfirmResetDialog({ open, quizTitle, answered, total, testSession, onCancel, onConfirm }: ConfirmResetDialogProps) {
+export function ConfirmResetDialog({ open, quizTitle, answered, total, testSession, cancelLabel = "Weiterspielen", onCancel, onConfirm }: ConfirmResetDialogProps) {
   const previousFocus = useRef<HTMLElement | null>(null);
   return (
     <AlertDialog.Root open={open} onOpenChange={next => { if (!next) onCancel(); }}>
@@ -59,7 +60,7 @@ export function ConfirmResetDialog({ open, quizTitle, answered, total, testSessi
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <AlertDialog.Cancel asChild>
                 <Button type="button" variant="outline" className="h-12 rounded-xl border-white/15 bg-white/[.04] text-foreground hover:bg-white/10 hover:text-foreground">
-                  <ArrowLeft aria-hidden="true" /> Weiterspielen
+                  <ArrowLeft aria-hidden="true" /> {cancelLabel}
                 </Button>
               </AlertDialog.Cancel>
               <Button type="button" onClick={onConfirm} className="h-12 rounded-xl border border-rose-400/25 bg-rose-500/15 text-rose-200 hover:bg-rose-500/30 hover:text-white">
