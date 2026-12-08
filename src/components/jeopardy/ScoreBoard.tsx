@@ -137,11 +137,7 @@ export function ScoreBoard({
   const turnPlayer = turnPlayerIndex === undefined ? undefined : players[turnPlayerIndex];
   return (
     <div className="quiz-turn-scoreboard">
-      {turnPlayer && turnPlayerIndex !== undefined && (
-        <div className="quiz-turn-announcement" role="status" style={{ "--turn-color": playerColor(turnPlayerIndex, turnPlayer.color) } as CSSProperties}>
-          <span className="quiz-turn-announcement-text"><strong>{turnPlayer.name}</strong> wählt die nächste Frage</span>
-        </div>
-      )}
+      <span className="sr-only" role="status">{turnPlayer ? `${turnPlayer.name} wählt die nächste Frage` : ""}</span>
     <div ref={grid} className="quiz-player-grid grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3" style={{ "--quiz-players": Math.max(1, players.length) } as CSSProperties}>
       {players.map((p, i) => {
         const isLeader =
@@ -248,38 +244,26 @@ export function ScoreBoard({
                 </div>
               )
             )}
-            {/* Spielername */}
-            <div
-              className={`
-                relative z-10
-                text-[9px] md:text-[10px]
-                uppercase
-                tracking-[0.24em]
-                mb-1.5
-                font-medium
-                truncate
-                ${
-                  isLeader
-                    ? "text-amber-200/80"
-                    : "text-muted-foreground"
-                }
-              `}
-            >
-              <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: playerColor(i, p.color) }} />
-              {p.name}
-            </div>
-            {showTurnControl && (
+            {/* Player name doubles as the manual turn selector. Score editing stays separate. */}
+            {showTurnControl ? (
               <button
                 type="button"
-                className="quiz-turn-control"
+                className="quiz-turn-name"
                 aria-pressed={isTurn}
-                aria-label={isTurn ? `${p.name} ist am Zug` : `${p.name} ist als Nächstes dran`}
-                title={isTurn ? "Aktuell am Zug" : "Diesen Spieler als Nächstes auswählen"}
+                aria-label={isTurn ? `${p.name} ist am Zug` : `${p.name} als aktiven Spieler auswählen`}
+                title={isTurn ? "Aktuell am Zug" : "Spielerwechsel: diesen Spieler auswählen"}
                 disabled={turnSelectionDisabled}
                 onClick={() => onTurnChange?.(i)}
               >
-                <span>{isTurn ? "Am Zug" : "Dran nehmen"}</span>
+                <span aria-hidden="true" className="quiz-turn-name-color" style={{ backgroundColor: playerColor(i, p.color) }} />
+                <span className="quiz-turn-name-text">{p.name}</span>
+                {isTurn && <span className="quiz-turn-active-label">Am Zug</span>}
               </button>
+            ) : (
+              <div className="quiz-turn-name quiz-turn-name-static">
+                <span aria-hidden="true" className="quiz-turn-name-color" style={{ backgroundColor: playerColor(i, p.color) }} />
+                <span className="quiz-turn-name-text">{p.name}</span>
+              </div>
             )}
             {/* Punktestand / Bearbeitung */}
             {isEditing ? (
