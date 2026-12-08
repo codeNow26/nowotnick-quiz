@@ -1710,21 +1710,6 @@ html.quiz-launch-scroll-lock body {
 /* Turn ownership: a brighter surface, strong neutral label, and a
    quiet player-colored accent. No arrows or extra status dots. */
 .quiz-turn-scoreboard { display: grid; gap: clamp(5px, .8dvh, 10px); }
-.quiz-turn-announcement {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  min-width: 0;
-  color: #d7d1ec;
-  font-size: clamp(.92rem, 1.15vw, 1.16rem);
-  line-height: 1.35;
-  text-align: center;
-}
-.quiz-turn-announcement-text { min-width: 0; overflow-wrap: anywhere; }
-.quiz-turn-announcement strong {
-  color: #f5f1ff;
-  font-weight: 800;
-}
 .quiz-turn-scoreboard .quiz-player-card[data-turn-muted] {
   background-image: linear-gradient(145deg, rgba(255,255,255,.025), rgba(91,74,164,.085));
 }
@@ -1747,51 +1732,68 @@ html.quiz-launch-scroll-lock body {
     color-mix(in srgb, var(--player-color) 40%, #eee9ff) 85%, transparent);
   box-shadow: none;
 }
-.quiz-turn-control {
+/* A single name row doubles as the turn selector. The active label
+   stays visible without adding a second row to every score card. */
+.quiz-turn-name {
+  position: relative;
+  z-index: 11;
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  z-index: 11;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+  min-height: 28px;
   margin: 0 auto 5px;
-  max-width: 100%;
-  min-height: 25px;
-  padding: 2px 12px;
-  border: 1px solid rgba(213,203,255,.12);
-  border-radius: 6px;
-  color: #c1b9d8;
-  background: rgba(255,255,255,.025);
-  font-size: clamp(.7rem, .85vw, .85rem);
-  font-weight: 500;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: #d3cde5;
+  font-size: clamp(.72rem, .9vw, .95rem);
+  font-weight: 600;
   line-height: 1.2;
-  transition: color 280ms ease, background-color 280ms ease, border-color 280ms ease;
+  transition: background-color 280ms ease, border-color 280ms ease, color 280ms ease;
 }
-.quiz-turn-control[aria-pressed="true"] {
-  border-color: transparent;
+.quiz-turn-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quiz-turn-name-color {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.quiz-turn-name[aria-pressed="true"] { color: #fff; font-weight: 750; }
+.quiz-turn-active-label {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 4px;
   background: color-mix(in srgb, var(--player-color) 16%, #e8e3f3);
   color: #242038;
+  font-size: .64rem;
   font-weight: 800;
-  letter-spacing: .065em;
+  letter-spacing: .045em;
+  line-height: 1.2;
   text-transform: uppercase;
-  padding-inline: 16px;
+  white-space: nowrap;
 }
-.quiz-turn-control:not([aria-pressed="true"]):disabled { opacity: .55; }
-@media (hover:hover) and (pointer:fine) {
-  .quiz-turn-control:not([aria-pressed="true"]):not(:disabled):hover {
+.quiz-turn-name:disabled { cursor: default; }
+.quiz-turn-name:focus-visible { outline-offset: 0; }
+@media (hover: hover) and (pointer: fine) {
+  button.quiz-turn-name:not(:disabled):not([aria-pressed="true"]):hover {
     color: #fff;
-    border-color: rgba(213,203,255,.26);
     background-color: rgba(255,255,255,.065);
+    border-color: rgba(213,203,255,.23);
     filter: none;
   }
 }
 @media (max-width: 959px) {
-  .quiz-turn-control { min-height: 32px; padding-inline: 10px; }
-  .quiz-turn-announcement { padding-block: 4px; }
-}
-@media (min-width: 960px) and (max-height: 760px) {
-  .quiz-turn-control { min-height: 23px; margin-bottom: 3px; }
-  .quiz-turn-scoreboard { gap: 4px; }
+  .quiz-turn-name { min-height: 36px; gap: 5px; padding-inline: 3px; }
+  .quiz-turn-active-label { padding-inline: 5px; font-size: .59rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .quiz-turn-control, .quiz-player-card[data-current-turn], .quiz-player-card[data-turn-muted] { transition: none; }
+  .quiz-turn-name, .quiz-player-card[data-current-turn], .quiz-player-card[data-turn-muted] { transition: none; }
 }
