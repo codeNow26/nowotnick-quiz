@@ -139,7 +139,6 @@ export function ScoreBoard({
     <div className="quiz-turn-scoreboard">
       {turnPlayer && turnPlayerIndex !== undefined && (
         <div className="quiz-turn-announcement" role="status" style={{ "--turn-color": playerColor(turnPlayerIndex, turnPlayer.color) } as CSSProperties}>
-          <span className="quiz-turn-announcement-mark" aria-hidden="true" />
           <span className="quiz-turn-announcement-text"><strong>{turnPlayer.name}</strong> wählt die nächste Frage</span>
         </div>
       )}
@@ -159,6 +158,7 @@ export function ScoreBoard({
             key={i}
             data-leading={isLeader || undefined}
             data-current-turn={isTurn || undefined}
+            data-turn-muted={(turnPlayerIndex !== undefined && !isTurn) || undefined}
             style={{"--entry-delay": `${i * 35}ms`, "--player-color": playerColor(i,p.color)} as CSSProperties}
             className={`
               quiz-player-card group/player
@@ -278,7 +278,6 @@ export function ScoreBoard({
                 disabled={turnSelectionDisabled}
                 onClick={() => onTurnChange?.(i)}
               >
-                {isTurn && <span className="quiz-turn-control-dot" aria-hidden="true" />}
                 <span>{isTurn ? "Am Zug" : "Dran nehmen"}</span>
               </button>
             )}
