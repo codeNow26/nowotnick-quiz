@@ -255,13 +255,11 @@ export function ScoreBoard({
                 disabled={turnSelectionDisabled}
                 onClick={() => onTurnChange?.(i)}
               >
-                <span aria-hidden="true" className="quiz-turn-name-color" style={{ backgroundColor: playerColor(i, p.color) }} />
                 <span className="quiz-turn-name-text">{p.name}</span>
                 {isTurn && <span className="quiz-turn-active-label">Am Zug</span>}
               </button>
             ) : (
               <div className="quiz-turn-name quiz-turn-name-static">
-                <span aria-hidden="true" className="quiz-turn-name-color" style={{ backgroundColor: playerColor(i, p.color) }} />
                 <span className="quiz-turn-name-text">{p.name}</span>
               </div>
             )}
