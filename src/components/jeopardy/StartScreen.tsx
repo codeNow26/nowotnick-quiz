@@ -286,13 +286,12 @@ export function StartScreen({
                       : pillIdle
                   }`}
                 >
-                  <span className="lobby-quiz-option-content">
-                    <span className="lobby-quiz-caption">Quiz</span>
-                    <span className="lobby-quiz-index">{String(quiz).padStart(2, "0")}</span>
-                    {progress ? <span className="lobby-quiz-progress">
+                  <span className="lobby-quiz-option-content" data-saved={!!progress || undefined}>
+                    <span className="lobby-quiz-option-title">Quiz {quiz}</span>
+                    {progress && <span className="lobby-quiz-progress">
                       <span className="lobby-quiz-progress-label"><span>Spielstand</span><span className="tabular-nums">{progress.answered}/{progress.total}</span></span>
                       <span className="lobby-quiz-progress-track" aria-hidden="true"><span style={{ width: percent + "%" }} /></span>
-                    </span> : <span className="lobby-quiz-ready">Bereit</span>}
+                    </span>}
                   </span>
                 </button>
               );})}

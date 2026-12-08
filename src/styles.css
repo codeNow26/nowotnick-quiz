@@ -1940,7 +1940,7 @@ html.quiz-launch-scroll-lock body {
   color: #dfd9ef;
   margin-bottom: 10px;
 }
-.quiz-studio-start .lobby-quiz-section { margin-bottom: 20px; }
+.quiz-studio-start .lobby-quiz-section { margin-bottom: 14px; }
 .quiz-studio-start .lobby-quiz-options { gap: 8px; }
 .quiz-lobby-panel .lobby-quiz-options .quiz-selection-glider {
   background: linear-gradient(132deg,#7566ce,#504ea0);
@@ -1948,49 +1948,32 @@ html.quiz-launch-scroll-lock body {
   box-shadow: inset 0 1px 0 #e7ddff26, 0 5px 16px -9px #a18af0a0;
 }
 .quiz-lobby-panel .lobby-quiz-options .lobby-quiz-option {
-  min-height: 79px;
-  padding: 10px 12px;
-  text-align: left;
+  min-height: 60px;
+  padding: 8px 11px;
+  text-align: center;
   border-radius: 12px;
 }
 .lobby-quiz-option-content {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
-  align-items: baseline;
-  justify-items: start;
-  gap: 8px 3px;
-  width: 100%;
-  min-height: 55px;
-}
-.lobby-quiz-caption {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: .78rem;
-  letter-spacing: .025em;
-  color: inherit;
-  opacity: .9;
-}
-.lobby-quiz-index {
-  justify-self: end;
-  font-family: var(--font-display);
-  font-size: clamp(1.3rem,2.1vw,1.9rem);
-  letter-spacing: -.065em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.lobby-quiz-ready {
-  grid-column: 1 / -1;
-  align-self: end;
-  font: 500 .72rem/1.1 var(--font-sans);
-  color: #bcb3d3;
-}
-.lobby-quiz-option[aria-pressed="true"] .lobby-quiz-ready { color: #f0e9ff; }
-.lobby-quiz-progress {
-  grid-column: 1 / -1;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 5px;
   width: 100%;
-  align-self: end;
+  min-height: 42px;
+}
+.lobby-quiz-option-title {
+  font-family: var(--font-display);
+  font-size: clamp(.95rem, 1.3vw, 1.16rem);
+  line-height: 1.2;
+  letter-spacing: -.015em;
+  white-space: nowrap;
+}
+.lobby-quiz-progress {
+  display: grid;
+  gap: 4px;
+  width: min(100%, 112px);
+  align-self: center;
   min-width: 0;
 }
 .lobby-quiz-progress-label {
@@ -2020,24 +2003,24 @@ html.quiz-launch-scroll-lock body {
 .lobby-quiz-option[aria-pressed="true"] .lobby-quiz-progress-track > span { background: #e8dfff; }
 .lobby-round-config {
   display: grid;
-  gap: 11px;
-  padding-block: 15px;
+  gap: 12px;
+  padding-block: 12px;
   border-block: 1px solid #d5c7ff15;
 }
 .quiz-studio-start .lobby-round-config .lobby-config-row {
   display: grid;
-  grid-template-columns: 128px minmax(0,1fr);
+  grid-template-columns: minmax(0,1fr);
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   margin: 0;
 }
 .quiz-studio-start .lobby-round-config .lobby-section-label {
-  justify-content: flex-start;
-  text-align: left;
+  justify-content: center;
+  text-align: center;
   margin: 0;
 }
 .quiz-studio-start .lobby-round-config .lobby-number-options {
-  justify-content: flex-start;
+  justify-content: center;
   gap: 6px;
 }
 .quiz-studio-start .lobby-round-config .lobby-number-option {
@@ -2050,7 +2033,7 @@ html.quiz-launch-scroll-lock body {
   height: 40px;
   font-size: 1.1rem;
 }
-.quiz-studio-start .lobby-roster { margin: 20px 0 15px; }
+.quiz-studio-start .lobby-roster { margin: 16px 0 12px; }
 .quiz-studio-start .candidate-label { font-size: .73rem; letter-spacing: .025em; color: #c3b9d5; }
 .quiz-studio-start .quiz-lobby-panel .candidate-input[data-filled] {
   color: color-mix(in srgb,var(--lobby-player-color) 72%,#f5efff);
@@ -2062,8 +2045,8 @@ html.quiz-launch-scroll-lock body {
   transition: border-color 220ms ease,color 260ms ease;
 }
 .quiz-studio-start .lobby-launch-area {
-  padding-top: 12px;
-  gap: 14px;
+  padding-top: 8px;
+  gap: 12px;
 }
 .quiz-lobby-toolbar .lobby-toolbar-group {
   display: inline-flex;
@@ -2149,7 +2132,7 @@ html.quiz-launch-scroll-lock body {
   .quiz-studio-start .lobby-round-config .lobby-player-options .lobby-number-option { flex-basis: 37px; }
   .quiz-studio-start .lobby-round-config .lobby-category-options .lobby-number-option { flex-basis: 37px; }
   .quiz-studio-start .quiz-lobby-panel .candidate-input[data-filled] { font-size: 1.08rem; }
-  .quiz-lobby-panel .lobby-quiz-options .lobby-quiz-option { min-height: 74px; }
+  .quiz-lobby-panel .lobby-quiz-options .lobby-quiz-option { min-height: 60px; }
   .quiz-studio-start .lobby-round-config { padding-block: 12px; }
   .quiz-studio-start .lobby-launch-area { padding-top: 9px; }
 }
@@ -2160,7 +2143,7 @@ html.quiz-launch-scroll-lock body {
 }
 @media (min-width: 641px) and (max-height: 760px) {
   .quiz-studio-start .lobby-quiz-section { margin-bottom: 14px; }
-  .quiz-lobby-panel .lobby-quiz-options .lobby-quiz-option { min-height: 68px; padding-block: 6px; }
+  .quiz-lobby-panel .lobby-quiz-options .lobby-quiz-option { min-height: 54px; padding-block: 6px; }
   .lobby-round-config { padding-block: 10px; gap: 8px; }
   .quiz-studio-start .lobby-roster { margin-block: 14px 10px; }
   .quiz-studio-start .lobby-launch-area { gap: 10px; padding-top: 7px; }
@@ -2175,3 +2158,49 @@ html.quiz-launch-scroll-lock body {
 
 /* Keep the traveling score cards above the board only during the intro. */
 .quiz-game-launching .quiz-game-scores { position: relative; z-index: 4; }
+
+
+/* Fit the regular desktop lobby by spending less space on margins, not by
+   hiding overflow or scaling the interface. Six players and small windows
+   retain normal document scrolling. */
+@media (min-width: 761px) {
+  .quiz-studio-start.quiz-lobby-shell {
+    padding-top: clamp(58px, 6.5dvh, 85px);
+    padding-bottom: 10px;
+  }
+  .quiz-lobby-content .quiz-entry-heading { margin-bottom: clamp(16px, 2.4dvh, 26px); }
+  .quiz-studio-start .quiz-lobby-panel { padding-block: clamp(19px, 2.7dvh, 28px); }
+  .quiz-lobby-content .lobby-footer-actions { margin-top: 6px; }
+  .quiz-lobby-content .lobby-footer-actions > a,
+  .quiz-lobby-content .lobby-footer-actions > button { min-height: 34px; }
+}
+@media (min-width: 761px) and (max-height: 850px) {
+  .quiz-studio-start.quiz-lobby-shell { padding-top: 53px; padding-bottom: 6px; }
+  .quiz-lobby-content .quiz-entry-heading { margin-bottom: 15px; }
+  .quiz-studio-start .quiz-lobby-panel { padding-block: 17px; }
+  .quiz-studio-start .lobby-section-label { margin-bottom: 8px; }
+  .quiz-studio-start .lobby-round-config .lobby-section-label { margin: 0; }
+  .quiz-studio-start .lobby-quiz-section { margin-bottom: 12px; }
+  .quiz-studio-start .lobby-round-config { gap: 8px; padding-block: 10px; }
+  .quiz-studio-start .lobby-roster { margin-block: 12px 9px; }
+  .quiz-studio-start .lobby-launch-area { padding-top: 5px; gap: 9px; }
+  .quiz-studio-start .candidate-card { min-height: 72px; }
+  .quiz-studio-start .candidate-color-control { min-height: 70px; }
+  .quiz-studio-start .candidate-name { padding-block: 6px; }
+}
+@media (min-width: 761px) and (max-height: 700px) {
+  .quiz-studio-start.quiz-lobby-shell { padding-top: 48px; }
+  .quiz-lobby-content .quiz-entry-heading { margin-bottom: 12px; }
+  .quiz-lobby-content .quiz-lobby-subtitle { margin-top: 5px; }
+  .quiz-studio-start .quiz-lobby-panel { padding-block: 14px; }
+  .quiz-studio-start .lobby-round-config .lobby-number-option { height: 34px; }
+  .quiz-studio-start .lobby-round-config .lobby-player-options .lobby-number-option { height: 35px; }
+  .quiz-studio-start .lobby-roster { margin-block: 10px 8px; }
+  .quiz-studio-start .candidate-card { min-height: 65px; }
+  .quiz-studio-start .candidate-color-control { min-height: 63px; }
+  .quiz-studio-start .candidate-name { gap: 3px; padding-block: 4px; }
+  .quiz-studio-start .quiz-lobby-panel .candidate-input { height: 29px; }
+  .quiz-studio-start .lobby-player-list { gap: 7px; }
+  .quiz-studio-start .lobby-launch-area { gap: 7px; }
+  .quiz-studio-start .lobby-start-button { min-height: 46px; padding-block: 10px; }
+}
