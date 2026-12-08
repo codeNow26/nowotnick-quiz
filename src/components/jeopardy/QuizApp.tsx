@@ -979,7 +979,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
             : undefined}
           savedQuizProgress={customId ? {} : Object.fromEntries(([1, 2, 3, 4] as const).flatMap(slot => {
             const save = savedGames?.[gameStorageKey(undefined, slot)];
-            return save ? [[slot, { answered: save.answered.flat().filter(Boolean).length, total: save.answered.flat().length }]] : [];
+            return save ? [[slot, { answered: save.answered.flat().filter(Boolean).length, total: save.answered.flat().length }] as const] : [];
           }))}
           savedGame={savedGames?.[gameStorageKey(customId, loadedSlot ?? quizSlot)]}
           onResume={() => { if (!endingGameRef.current && !loading && !loadError && selectedSave) resumeSavedGame(selectedSave); }}
