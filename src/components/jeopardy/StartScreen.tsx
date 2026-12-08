@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectionTrack } from "./SelectionTrack";
+import { PlayerColorArt } from "./PlayerColorArt";
 import type { CandidateOrigin } from "./GameStartSequence";
 import { CheckCircle2, Smartphone, Play, Save, ChevronDown, Pencil } from "lucide-react";
 import type { SavedGame } from "@/lib/saved-game";
@@ -168,6 +169,14 @@ export function StartScreen({
   const [names, setNames] = useState<string[]>(["", "", "", "", "", ""]);
   const [colors,setColors]=useState<string[]>(["", "", "", "", "", ""]);
   const [colorPicker,setColorPicker]=useState<number|null>(null);
+  const [animatePlayerArt, setAnimatePlayerArt] = useState(false);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const syncMotion = () => setAnimatePlayerArt(motion.matches);
+    syncMotion();
+    motion.addEventListener("change", syncMotion);
+    return () => motion.removeEventListener("change", syncMotion);
+  }, []);
   useEffect(()=>{const prefs=readPlayerPreferences();setNames(prefs.names);setColors(prefs.colors);setCount(prefs.count);},[]);
   const chooseColor=(index:number,color:string)=>{const next=selectPlayerColor(normalizeColors(colors.slice(0,count)).map((c,i)=>i<count?c:colors[i]),index,color,count);setColors(next);rememberPlayers({names,colors:next,count});setColorPicker(null);};
   const defaultCats = Math.min(6, maxCategories);
@@ -375,12 +384,7 @@ export function StartScreen({
                 <div key={i} className="quiz-player-entry text-left" style={{ "--lobby-player-color": playerColors[i] } as CSSProperties}>
                   <div className="lobby-player-row candidate-card">
                     <button type="button" className="candidate-color-control" aria-label={`Farbe für Spieler ${i+1}: ${PLAYER_PALETTE.find(p=>p.color===playerColors[i])?.name ?? 'Nicht ausgewählt'}`} title="Spielerfarbe ändern" aria-expanded={colorPicker===i} onClick={()=>setColorPicker(colorPicker===i?null:i)}>
-                      <span className="start-player-surface" aria-hidden="true" />
-                      <svg className="candidate-color-art" viewBox="0 0 84 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-                        <path d="M-25 91C-3 15 19-4 86-24L111 7C48 16 31 44 31 91Z" fill="currentColor" opacity=".34"/>
-                        <path d="M-13 91C4 40 30 18 98 0L111 22C54 34 44 57 42 91Z" fill="currentColor" opacity=".40"/>
-                        <path d="M-9 91C8 42 36 20 99 4" fill="none" stroke="currentColor" strokeOpacity=".52" strokeWidth="1"/>
-                      </svg>
+                      <PlayerColorArt index={i} animated={animatePlayerArt} />
                       <span className="candidate-number" aria-hidden="true">{String(i+1).padStart(2,"0")}</span>
                       <ChevronDown className="candidate-color-chevron" aria-hidden="true" />
                     </button>
