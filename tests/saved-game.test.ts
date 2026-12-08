@@ -20,6 +20,13 @@ const saved: SavedGame = {
 assert.ok(validSavedGame(structuredClone(saved)), "Full round with media, points and active question can be restored");
 assert.ok(validSavedGame({ ...saved, active: null }), "Board without open question can be restored");
 assert.ok(validSavedGame({ ...saved, board: { ...saved.board, rows: 6, categories: [{ name: "Kategorie", questions: Array.from({ length: 6 }, () => question) }] }, answered: [[true, false, false, false, false, false]] }), "Six-row boards can be restored");
+// New saves preserve a manually corrected chooser; old saves still work.
+assert.ok(validSavedGame({ ...saved, turnPlayerIndex: 0 }));
+const twoPlayers = { ...saved, players: [...saved.players, {name: "Spieler 2", color: "#c084fc", score: 0}], stats: [...saved.stats, {...saved.stats[0]}] };
+assert.ok(validSavedGame({ ...twoPlayers, turnPlayerIndex: 1 }));
+for (const invalid of [-1, 2, 0.5, NaN, "1", null]) {
+  assert.equal(validSavedGame({ ...twoPlayers, turnPlayerIndex: invalid }), false);
+}
 assert.equal(validSavedGame({ ...saved, version: 2 }), false);
 assert.equal(validSavedGame({ ...saved, answered: [[true]] }), false);
 assert.equal(validSavedGame({ ...saved, active: { category: 9, question: 0 } }), false);

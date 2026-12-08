@@ -333,6 +333,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const [lastEditorCategory, setLastEditorCategory] = useState(0);
   const [players, setPlayers] =
     useState<Player[]>([]);
+  const [turnPlayerIndex, setTurnPlayerIndex] = useState(0);
   const [
     activeCategoryCount,
     setActiveCategoryCount,
@@ -474,6 +475,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     setGameBoard(saved.board);
     setActiveCategoryCount(saved.board.categories.length);
     setPlayers(saved.players);
+    // Older saves did not track turns. Reconstruct the default rotation.
+    setTurnPlayerIndex(saved.turnPlayerIndex ?? (saved.answered.flat().filter(Boolean).length % saved.players.length));
     setAnswered(saved.answered);
     setResults(saved.results);
     setFormatRounds(saved.formatRounds);
@@ -494,7 +497,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   };
 
   const makeGameSnapshot = (): SavedGame => ({
-    version: 1, board: gameBoard!, players, answered, results, formatRounds,
+    version: 1, board: gameBoard!, players, answered, results, formatRounds, turnPlayerIndex,
     stats: gameStats, finishedBonuses, active, showStats, ceremonyPlayed: ceremonyPlayed.current,
   });
 
@@ -511,7 +514,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
       return false;
     });
     return () => { alive = false; };
-  }, [screen, testSession, gameBoard, storageKey, players, answered, results, formatRounds, gameStats, finishedBonuses, active, showStats, ceremonyOpen]);
+  }, [screen, testSession, gameBoard, storageKey, players, answered, results, formatRounds, gameStats, finishedBonuses, active, showStats, ceremonyOpen, turnPlayerIndex]);
   // Always reattach the host after a quiz question or video overlay closes.
   const [tvHostRecoveryTick, setTvHostRecoveryTick] = useState(0);
   const benniHistory = useRef<string[]>([]);
@@ -741,6 +744,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   ) => {
     if (!fromEditor && (!savedGames || saveListFailed || selectedSave)) return;
     setTestSession(fromEditor);
+    setTurnPlayerIndex(0);
     setGameBoard({
       quizId: editorSource!.id, slot: quizSlot, title: meta.title, rows,
       categories: ensureQuestionRows(ensureCategoryCount(allCategories, catCount), rows).slice(0, catCount),
@@ -1400,6 +1404,8 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     leaderRef.current =
       newLeader;
     setPlayers(nextPlayers);
+    // The chooser rotates independently of the player receiving points.
+    if (players.length > 0) setTurnPlayerIndex((turnPlayerIndex + 1) % players.length);
     setResults(prev => ({ ...prev, [`${active.category}:${active.question}`]: {
       question: structuredClone(activeQuestion!), category: activeCategory,
       value: resolvedValue, playerIndex, correct, selectedChoice, attempt,
@@ -1533,6 +1539,12 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   players={players}
   scorePopups={scorePopups}
   onScoreChange={handleManualScoreChange}
+  turnPlayerIndex={allAnswered ? undefined : turnPlayerIndex}
+  turnSelectionDisabled={active !== null || activeBonus !== null || isRandomizing || gameEntering || endingGame || allAnswered}
+  onTurnChange={index => {
+    if (active !== null || activeBonus !== null || isRandomizing || gameEntering || endingGame || allAnswered) return;
+    if (Number.isInteger(index) && index >= 0 && index < players.length) setTurnPlayerIndex(index);
+  }}
 />
       </div>
       {winner && (

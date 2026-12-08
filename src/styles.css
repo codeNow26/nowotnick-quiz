@@ -1705,3 +1705,89 @@ html.quiz-launch-scroll-lock body {
     transform: none;
   }
 }
+
+
+/* Turn ownership is independent of the score leader's gold crown.
+   Keep every score card the same height as the turn moves. */
+.quiz-turn-scoreboard { display: grid; gap: clamp(5px, .8dvh, 10px); }
+.quiz-turn-announcement {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+  color: #d7d1ec;
+  font-size: clamp(.85rem, 1.15vw, 1.1rem);
+  line-height: 1.35;
+}
+.quiz-turn-announcement-text { min-width: 0; overflow-wrap: anywhere; }
+.quiz-turn-announcement strong { color: color-mix(in srgb, var(--turn-color) 76%, white); font-weight: 750; }
+.quiz-turn-announcement-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: #100e26;
+  background: var(--turn-color);
+}
+.quiz-turn-announcement-mark svg { width: 15px; height: 15px; stroke-width: 2.5; }
+.quiz-player-card[data-current-turn] {
+  border-color: color-mix(in srgb, var(--player-color) 82%, white 18%);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--player-color) 46%, transparent),
+    0 5px 25px -12px color-mix(in srgb, var(--player-color) 60%, transparent),
+    inset 0 1px 0 rgba(255,255,255,.1);
+}
+.quiz-player-card[data-current-turn] .quiz-player-stripe {
+  left: 8%;
+  right: 8%;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--player-color) 15%, var(--player-color) 85%, transparent);
+}
+.quiz-turn-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  position: relative;
+  z-index: 11;
+  margin: 0 auto 5px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid rgba(213,203,255,.12);
+  border-radius: 6px;
+  color: #c1b9d8;
+  background: rgba(255,255,255,.025);
+  font-size: clamp(.68rem, .8vw, .81rem);
+  font-weight: 500;
+  line-height: 1.2;
+  transition: color 250ms ease, background-color 250ms ease, border-color 250ms ease;
+}
+.quiz-turn-control svg { flex: 0 0 12px; width: 12px; height: 12px; }
+.quiz-turn-control[aria-pressed="true"] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--player-color) 88%, white 12%);
+  color: #100e26;
+  font-weight: 750;
+}
+.quiz-turn-control:not([aria-pressed="true"]):disabled { opacity: .55; }
+@media (hover:hover) and (pointer:fine) {
+  .quiz-turn-control:not([aria-pressed="true"]):not(:disabled):hover {
+    color: #fff;
+    border-color: color-mix(in srgb, var(--player-color) 65%, transparent);
+    background-color: color-mix(in srgb, var(--player-color) 13%, transparent);
+    filter: none;
+  }
+}
+@media (max-width: 959px) {
+  .quiz-turn-control { min-height: 32px; padding-inline: 10px; }
+  .quiz-turn-announcement { padding-block: 4px; }
+}
+@media (min-width: 960px) and (max-height: 760px) {
+  .quiz-turn-control { min-height: 21px; margin-bottom: 3px; }
+  .quiz-turn-scoreboard { gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiz-turn-control, .quiz-player-card[data-current-turn] { transition: none; }
+}

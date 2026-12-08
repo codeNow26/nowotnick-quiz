@@ -24,6 +24,8 @@ export interface SavedGame {
   active: { category: number; question: number } | null;
   showStats: boolean;
   ceremonyPlayed: boolean;
+  /** Optional for compatibility with existing version-1 saves. */
+  turnPlayerIndex?: number;
 }
 
 // Each fixed quiz and each custom quiz URL has its own independent save.
@@ -74,6 +76,7 @@ export function validSavedGame(value: unknown): value is SavedGame {
       c.questions.every(q => record(q) && typeof q.question === "string" && typeof q.answer === "string"))) return false;
   if (!Array.isArray(value.players) || value.players.length < 1 || value.players.length > 6 ||
       !value.players.every(p => record(p) && typeof p.name === "string" && typeof p.color === "string" && finite(p.score))) return false;
+  if (value.turnPlayerIndex !== undefined && (!finite(value.turnPlayerIndex) || !Number.isInteger(value.turnPlayerIndex) || value.turnPlayerIndex < 0 || value.turnPlayerIndex >= value.players.length)) return false;
   if (!Array.isArray(value.answered) || value.answered.length !== count ||
       !value.answered.every(r => Array.isArray(r) && r.length === rows && r.every(v => typeof v === "boolean"))) return false;
   const statKeys = ["mainCorrect", "mainWrong", "pointsWon", "pointsLost", "highestScore", "biggestGain", "biggestLoss", "leadershipChanges"];
