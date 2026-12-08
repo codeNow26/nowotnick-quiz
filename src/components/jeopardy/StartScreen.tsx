@@ -34,6 +34,7 @@ interface StartScreenProps {
   savedSlots?: readonly (1 | 2 | 3 | 4)[];
   savedGame?: SavedGame;
   onResume?: () => void;
+  onResetSavedGame?: () => void;
   onPrepareBonus?: (players: BonusPlayer[]) => Promise<void>;
   phoneOnline?: boolean;
   autoUpdateAllowed?: boolean;
@@ -55,6 +56,7 @@ export function StartScreen({
   savedSlots = [],
   savedGame,
   onResume,
+  onResetSavedGame,
   onPrepareBonus,
   phoneOnline = false,
   autoUpdateAllowed = true,
@@ -292,6 +294,11 @@ export function StartScreen({
                 <div className="space-y-2">{savedGame.players.map((player, index) => <div key={index} className="flex items-center justify-between gap-3 text-sm"><span className="flex items-center gap-2 min-w-0"><span className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: player.color }} /><span className="truncate">{player.name}</span></span><span className="font-semibold tabular-nums shrink-0">{player.score.toLocaleString("de-DE")} Punkte</span></div>)}</div>
               </div>
               <Button type="button" onClick={onResume} size="lg" className="quiz-entry-cta quiz-action lobby-start-button w-full font-display uppercase"><Play className="h-5 w-5" aria-hidden="true" /> Spiel fortsetzen</Button>
+              {onResetSavedGame && (
+                <Button type="button" variant="outline" onClick={onResetSavedGame} className="mx-auto flex h-10 w-full sm:w-auto sm:min-w-48 rounded-xl border-white/15 bg-white/[.025] text-foreground/80 hover:bg-white/[.08] hover:text-foreground transition-colors duration-300">
+                  Neues Spiel
+                </Button>
+              )}
               <p className="text-xs text-center text-muted-foreground">Du kannst jederzeit ein anderes Quiz auswählen. Dein Spielstand bleibt erhalten.</p>
             </div>
           ) : <>
