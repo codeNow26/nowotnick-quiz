@@ -1,17 +1,19 @@
-// Each WAV contains the approved intro followed by exactly one loop.
+// Each original WAV contains the approved intro followed by exactly one loop.
+// The legacy MP3 uses streaming playback, as before.
 const SOURCE_RATE = 48000;
 
 export const SOUNDTRACKS = [
-  { id: "calm", name: "Calm", description: "Ruhig & reduziert", file: "/music/calm.wav", introFrames: 153600, totalFrames: 927072 },
-  { id: "sus", name: "Sus", description: "Minimalistische Spannung", file: "/music/sus.wav", introFrames: 1082400, totalFrames: 2255154 },
-  { id: "saturday-night", name: "Saturday Night", description: "Klassische Gameshow", file: "/music/saturday-night.wav", introFrames: 1312320, totalFrames: 3406080 },
+  { id: "wwm", name: "Wer wird Millionär", description: "Originale Hintergrundmusik", file: "/music/background.mp3", introFrames: 0, totalFrames: null },
+  { id: "calm", name: "Entspannt", description: "Ruhig & reduziert", file: "/music/calm.wav", introFrames: 153600, totalFrames: 927072 },
+  { id: "sus", name: "Dramatisch", description: "Minimalistische Spannung", file: "/music/sus.wav", introFrames: 1082400, totalFrames: 2255154 },
+  { id: "saturday-night", name: "Gameshow", description: "Klassische Gameshow", file: "/music/saturday-night.wav", introFrames: 1312320, totalFrames: 3406080 },
 ] as const;
 
 export type Soundtrack = (typeof SOUNDTRACKS)[number];
 export type SoundtrackId = Soundtrack["id"];
 
 export function getSoundtrack(id: string | null): Soundtrack {
-  return SOUNDTRACKS.find(track => track.id === id) ?? SOUNDTRACKS[0];
+  return SOUNDTRACKS.find(track => track.id === id) ?? SOUNDTRACKS[1];
 }
 
 /** An intro plays once; the browser's audio engine then repeats the exact loop region.
@@ -31,12 +33,21 @@ export class QuizLoopAudio {
   private disposed = false;
   private level = 0.3;
 
-  constructor(private readonly track: Soundtrack) {}
+  private legacyAudio: HTMLAudioElement | null = null;
+
+  constructor(private readonly track: Soundtrack) {
+    if (track.id === "wwm") {
+      this.legacyAudio = new Audio(track.file);
+      this.legacyAudio.loop = true;
+      this.legacyAudio.volume = this.level;
+    }
+  }
 
   get paused() { return !this.requested; }
   get volume() { return this.level; }
   set volume(value: number) {
     this.level = Math.max(0, Math.min(1, value));
+    if (this.legacyAudio) this.legacyAudio.volume = this.level;
     if (this.gain && this.context) {
       this.gain.gain.setTargetAtTime(this.level, this.context.currentTime, 0.015);
     }
@@ -59,8 +70,8 @@ export class QuizLoopAudio {
         const response = await fetch(this.track.file, { signal: this.abort.signal });
         if (!response.ok) throw new Error("Soundtrack konnte nicht geladen werden: " + response.status);
         const buffer = await context.decodeAudioData(await response.arrayBuffer());
-        const expected = this.track.totalFrames / SOURCE_RATE;
-        if (Math.abs(buffer.duration - expected) > 2 / buffer.sampleRate) {
+        const expected = this.track.totalFrames === null ? null : this.track.totalFrames / SOURCE_RATE;
+        if (expected !== null && Math.abs(buffer.duration - expected) > 2 / buffer.sampleRate) {
           throw new Error("Soundtrack-Datei stimmt nicht mit den Loop-Punkten überein.");
         }
         if (!this.disposed) this.buffer = buffer;
@@ -75,6 +86,10 @@ export class QuizLoopAudio {
     this.requested = true;
     const revision = ++this.revision;
     try {
+      if (this.legacyAudio) {
+        await this.legacyAudio.play();
+        return;
+      }
       // Resume within the user's gesture, before awaiting the network.
       if (!this.context) {
         this.context = new AudioContext();
@@ -106,6 +121,7 @@ export class QuizLoopAudio {
   pause() {
     this.requested = false;
     ++this.revision;
+    this.legacyAudio?.pause();
     if (this.source && this.context && this.buffer) {
       this.offset = this.normalizeOffset(this.offset + this.context.currentTime - this.startedAt, this.buffer);
       this.source.stop();
@@ -118,6 +134,11 @@ export class QuizLoopAudio {
     this.pause();
     this.disposed = true;
     this.abort.abort();
+    if (this.legacyAudio) {
+      this.legacyAudio.removeAttribute("src");
+      this.legacyAudio.load();
+      this.legacyAudio = null;
+    }
     this.buffer = null;
     this.gain?.disconnect();
     if (this.context && this.context.state !== "closed") void this.context.close().catch(() => {});
