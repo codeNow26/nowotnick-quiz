@@ -34,9 +34,12 @@ import {
 } from "@/components/jeopardy/GameStats";
 import { Editor } from "@/components/jeopardy/Editor";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
+import { SOUNDTRACKS, getSoundtrack, QuizLoopAudio, type SoundtrackId } from "@/lib/quiz-loop-audio";
 import {
   Music,
   VolumeX,
+  Check,
   Pencil,
   SlidersHorizontal,
   Dices,
@@ -135,8 +138,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     loadQuiz,
   } = useCategories(customId);
   // Normale Hintergrundmusik
-  const audioRef =
-    useRef<HTMLAudioElement | null>(null);
+  const audioRef = useRef<QuizLoopAudio | null>(null);
   // Einmaliger 10-Sekunden-Final-Sound
   const finalAudioRef =
     useRef<HTMLAudioElement | null>(null);
@@ -153,8 +155,12 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   >(null);
   const sealTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const popupIdRef = useRef(0);
-  const [musicPlaying, setMusicPlaying] =
-    useState(false);
+  const [musicPlaying, setMusicPlaying] = useState(false);
+  const [selectedSoundtrack, setSelectedSoundtrack] = useState<SoundtrackId>("calm");
+  const [musicError, setMusicError] = useState<string | null>(null);
+  useEffect(() => {
+    try { setSelectedSoundtrack(getSoundtrack(localStorage.getItem("quiz-soundtrack")).id); } catch { /* storage unavailable */ }
+  }, []);
   const [musicVolume, setMusicVolume] =
     useState(0.3);
   const [showVolume, setShowVolume] =
@@ -174,44 +180,42 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const [scorePopups, setScorePopups] =
     useState<ScorePopup[]>([]);
   const [sealingQuestion, setSealingQuestion] = useState<Active | null>(null);
-  const toggleMusic = () => {
-    if (!audioRef.current) {
-      audioRef.current =
-        new Audio("/music/background.mp3");
-      audioRef.current.loop = true;
-      audioRef.current.volume = musicVolume;
-    }
-    if (musicPlaying) {
-      audioRef.current.pause();
-      if (tenseAudioRef.current) {
-        tenseAudioRef.current.pause();
-      }
+  const playBackground = (audio: QuizLoopAudio) => {
+    void audio.play().catch(error => {
+      if (audioRef.current !== audio) return;
+      console.error("Hintergrundmusik konnte nicht abgespielt werden:", error);
       setMusicPlaying(false);
+      setMusicError("Musik konnte nicht geladen werden. Bitte erneut versuchen.");
+    });
+  };
+  const turnMusicOff = () => {
+    audioRef.current?.dispose();
+    audioRef.current = null;
+    tenseAudioRef.current?.pause();
+    setMusicPlaying(false);
+    setMusicError(null);
+  };
+  const selectSoundtrack = (id: SoundtrackId) => {
+    if (musicPlaying && selectedSoundtrack === id && audioRef.current) return;
+    audioRef.current?.dispose();
+    const audio = new QuizLoopAudio(getSoundtrack(id));
+    audio.volume = musicVolume;
+    audioRef.current = audio;
+    setSelectedSoundtrack(id);
+    setMusicError(null);
+    setMusicPlaying(true);
+    try { localStorage.setItem("quiz-soundtrack", id); } catch { /* storage unavailable */ }
+    // A final-question override keeps priority; the chosen soundtrack resumes afterwards.
+    if (tenseAudioRef.current) {
+      tenseAudioRef.current.volume = musicVolume;
+      void tenseAudioRef.current.play().catch(error => {
+        if (audioRef.current !== audio) return;
+        console.error("Spannungsmusik konnte nicht abgespielt werden:", error);
+        setMusicPlaying(false);
+        setMusicError("Musik konnte nicht gestartet werden. Bitte erneut versuchen.");
+      });
     } else {
-      if (tenseAudioRef.current) {
-        tenseAudioRef.current.volume =
-          musicVolume;
-        tenseAudioRef.current
-          .play()
-          .catch((error) => {
-            console.error(
-              "Tense-Musik konnte nicht abgespielt werden:",
-              error
-            );
-          });
-      } else {
-        audioRef.current.volume =
-          musicVolume;
-        audioRef.current
-          .play()
-          .catch((error) => {
-            console.error(
-              "Hintergrundmusik konnte nicht abgespielt werden:",
-              error
-            );
-          });
-      }
-      setMusicPlaying(true);
+      playBackground(audio);
     }
   };
   const changeMusicVolume = (
@@ -246,14 +250,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     ) {
       audioRef.current.volume =
         musicVolume;
-      audioRef.current
-        .play()
-        .catch((error) => {
-          console.error(
-            "Hintergrundmusik konnte nicht fortgesetzt werden:",
-            error
-          );
-        });
+      playBackground(audioRef.current);
     }
   };
   const playFinalQuestionAudio = () => {
@@ -520,7 +517,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   // Always reattach the host after a quiz question or video overlay closes.
   const [tvHostRecoveryTick, setTvHostRecoveryTick] = useState(0);
   const benniHistory = useRef<string[]>([]);
-  const pausedForBenni = useRef<HTMLAudioElement[]>([]);
+  const pausedForBenni = useRef<(HTMLAudioElement | QuizLoopAudio)[]>([]);
   const remoteTvCommand = useRef<{session:BonusSession;seq:number}|null>(null);
   const closeBenniClip = useCallback(() => {
     const remote = remoteTvCommand.current;
@@ -541,7 +538,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   const playBenniClip = (clip: BenniClip) => {
     if (!privateQuizExtrasEnabled || activeBenniClip) return;
     pausedForBenni.current = [audioRef.current, tenseAudioRef.current, finalAudioRef.current]
-      .filter((audio): audio is HTMLAudioElement => !!audio && !audio.paused);
+      .filter((audio): audio is HTMLAudioElement | QuizLoopAudio => !!audio && !audio.paused);
     pausedForBenni.current.forEach(audio => audio.pause());
     benniHistory.current = recordBenniClip(benniHistory.current, clip.id);
     setActiveBenniClip(clip);
@@ -663,31 +660,63 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     }, 1150);
     return () => window.clearTimeout(timer);
   }, [screen, allAnswered, active, showStats]);
-  const MusicControls = () => (
+  const renderMusicControls = () => (
     <div className="relative flex items-center gap-2">
-      <Button
-        variant="outline"
-        size="icon"
-        onClick={toggleMusic}
-        aria-pressed={musicPlaying}
-        aria-label={musicPlaying ? "Musik ausschalten" : "Musik einschalten"}
-        className={`h-11 w-11 rounded-full border-primary/50 backdrop-blur-md transition-all duration-300 ${
-          musicPlaying
-            ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90"
-            : "bg-background/70 text-primary hover:bg-primary hover:text-primary-foreground"
-        }`}
-        title={
-          musicPlaying
-            ? "Musik ausschalten"
-            : "Musik einschalten"
-        }
-      >
-        {musicPlaying ? (
-          <VolumeX className="h-5 w-5" />
-        ) : (
-          <Music className="h-5 w-5" />
-        )}
-      </Button>
+      <Popover onOpenChange={open => { if (open) setShowVolume(false); }}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Hintergrundmusik auswählen"
+            title={musicPlaying ? "Musik: " + getSoundtrack(selectedSoundtrack).name : "Hintergrundmusik auswählen"}
+            className={`h-11 w-11 rounded-full border-primary/50 backdrop-blur-md transition-all duration-300 ${
+              musicPlaying
+                ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30 hover:bg-primary/90"
+                : "bg-background/70 text-primary hover:bg-primary hover:text-primary-foreground"
+            }`}
+          >
+            <Music className="h-5 w-5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          sideOffset={10}
+          className="z-[80] w-[280px] max-w-[calc(100vw-24px)] rounded-2xl border-white/15 bg-[#1d1935] p-2 text-[#f4efff] shadow-xl shadow-black/30"
+          aria-label="Hintergrundmusik"
+        >
+          <div className="px-3 pb-2 pt-2">
+            <h2 className="text-sm font-semibold">Soundtrack</h2>
+            <p className="mt-1 text-xs text-[#b8b0d0]">Hintergrundmusik auswählen</p>
+          </div>
+          <div className="space-y-1">
+            {SOUNDTRACKS.map(track => {
+              const active = musicPlaying && selectedSoundtrack === track.id;
+              return (
+                <button key={track.id} type="button" onClick={() => selectSoundtrack(track.id)}
+                  aria-pressed={active}
+                  className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${
+                    active ? "border-primary/50 bg-primary/20" : "border-transparent hover:bg-white/10"
+                  }`}>
+                  <Music className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{track.name}</span>
+                    <span className="block text-xs text-[#b8b0d0]">{track.description}</span>
+                  </span>
+                  {active && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mx-2 my-1.5 border-t border-white/10" />
+          <button type="button" onClick={turnMusicOff} aria-pressed={!musicPlaying}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <VolumeX className="h-4 w-4 shrink-0 text-[#b8b0d0]" aria-hidden="true" />
+            <span className="flex-1">Musik aus</span>
+            {!musicPlaying && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
+          </button>
+          {musicError && <p role="alert" className="px-3 pb-2 text-xs text-red-300">{musicError}</p>}
+        </PopoverContent>
+      </Popover>
       <Button
         variant="outline"
         size="icon"
@@ -734,7 +763,9 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     </div>
   );
   useEffect(() => () => {
-    for (const ref of [audioRef, finalAudioRef, tenseAudioRef]) {
+    audioRef.current?.dispose();
+    audioRef.current = null;
+    for (const ref of [finalAudioRef, tenseAudioRef]) {
       ref.current?.pause();
       if (ref.current) ref.current.src = '';
     }
@@ -990,7 +1021,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         <div className="quiz-lobby-toolbar fixed top-4 right-4 left-4 flex flex-wrap items-center justify-end gap-2 z-50 pointer-events-none [&>*]:pointer-events-auto">
           <div className="lobby-toolbar-group" role="group" aria-label="Anzeige und Ton">
             <FullscreenButton compact />
-            <MusicControls />
+            {renderMusicControls()}
           </div>
           <Button
             variant="outline"
@@ -1582,7 +1613,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         </div>
         <div className="quiz-game-tools relative z-50 flex items-center justify-end gap-2">
           <FullscreenButton compact />
-          <MusicControls />
+          {renderMusicControls()}
         </div>
       </header>
       <div className="quiz-game-scores">
