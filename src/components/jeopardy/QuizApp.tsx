@@ -700,7 +700,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
                   <Music className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">{track.name}</span>
-                    <span className="block text-xs text-[#b8b0d0]">{track.description}</span>
+                    <span className="block text-xs text-[#b8b0d0]">{track.description}{!musicPlaying && selectedSoundtrack === track.id ? " · zuletzt gewählt" : ""}</span>
                   </span>
                   {active && <Check className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}
                 </button>
