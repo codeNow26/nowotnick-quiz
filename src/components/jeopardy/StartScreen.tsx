@@ -4,6 +4,8 @@ import { useAppVersionUpdate } from "@/lib/app-version-update";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spacecraft, spaceDepartureMs } from "@/components/experimental-home/Spacecraft";
+import { ShipStarfield } from "@/components/experimental-home/ShipParticles";
 import { SelectionTrack } from "./SelectionTrack";
 import { PlayerColorArt } from "./PlayerColorArt";
 import type { CandidateOrigin } from "./GameStartSequence";
@@ -31,6 +33,7 @@ interface StartScreenProps {
   switchError?: string;
   onRetryQuiz?: () => void;
   footer?: ReactNode;
+  experimental?: boolean;
   onQuizChange: (quiz: 1 | 2 | 3 | 4) => void;
   onStart: (playerNames: string[], categoryCount: number, colors:string[], origins?: CandidateOrigin[]) => void;
   savedQuizProgress?: Partial<Record<1 | 2 | 3 | 4, { answered: number; total: number }>>;
@@ -53,6 +56,7 @@ export function StartScreen({
   switchError = "",
   onRetryQuiz,
   footer,
+  experimental = false,
   onQuizChange,
   onStart,
   savedQuizProgress = {},
@@ -64,7 +68,7 @@ export function StartScreen({
   autoUpdateAllowed = true,
   preparedBonus,
 }: StartScreenProps) {
-  const [launching, setLaunching] = useState(false);
+  const [launching, setLaunching] = useState<"classic" | "space" | null>(null);
   const [opening, setOpening] = useState(false);
   const openingDecision = useRef<boolean | null>(null);
   const titleRef = useRef<HTMLDivElement>(null);
@@ -72,6 +76,7 @@ export function StartScreen({
   const priorDisplayedQuiz = useRef(displayedQuiz);
   const previousSettingsHeight = useRef<number | null>(null);
   const switchBusy = switchingQuiz || Boolean(switchError);
+  const launchInProgress = launching !== null;
   useLayoutEffect(() => {
     if (openingDecision.current === null) {
       openingDecision.current = !openingPlayed;
@@ -105,7 +110,15 @@ export function StartScreen({
   const [preparingPhone, setPreparingPhone] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const launchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (launchTimer.current) clearTimeout(launchTimer.current); }, []);
+  useLayoutEffect(() => () => {
+    if (launchTimer.current !== null) clearTimeout(launchTimer.current);
+  }, []);
+  useLayoutEffect(() => {
+    if (experimental || launching !== "space") return;
+    if (launchTimer.current !== null) clearTimeout(launchTimer.current);
+    launchTimer.current = null;
+    setLaunching(null);
+  }, [experimental, launching]);
   const [count, setCount] = useState(2);
   const playerFieldsRef = useRef<HTMLDivElement>(null);
   const priorCount = useRef(count);
@@ -183,7 +196,7 @@ export function StartScreen({
   const [localCatCount, setLocalCatCount] = useState(defaultCats);
   const catCount = Math.min(selectedCategoryCount ?? localCatCount,maxCategories);
   const setCatCount=(count:number)=>{setLocalCatCount(count);onCategoryCountChange?.(count);};
-  useAppVersionUpdate(autoUpdateAllowed && !switchBusy && !launching && !preparingPhone && colorPicker === null, {
+  useAppVersionUpdate(autoUpdateAllowed && !switchBusy && !launchInProgress && !preparingPhone && colorPicker === null, {
     slot: activeQuiz,
     categoryCount: catCount,
   });
@@ -213,7 +226,7 @@ export function StartScreen({
     ? "" : `${window.location.origin}/mitraten/${preparedBonus!.session.code}`;
 
   const handleStart = () => {
-    if (launchTimer.current || launching || switchBusy) return;
+    if (launchTimer.current !== null || launchInProgress || switchBusy) return;
     const final = names
       .slice(0, count)
       .map((n, i) => n.trim() || `Spieler ${i + 1}`);
@@ -224,12 +237,16 @@ export function StartScreen({
       onStart(final, Math.min(catCount, maxCategories), gameColors);
       return;
     }
-    const origins = Array.from(playerFieldsRef.current?.querySelectorAll<HTMLElement>(".candidate-card") ?? []).map(card => {
+    const origins = experimental ? undefined : Array.from(playerFieldsRef.current?.querySelectorAll<HTMLElement>(".candidate-card") ?? []).map(card => {
       const { left, top, width, height } = card.getBoundingClientRect();
       return { left, top, width, height };
     });
-    setLaunching(true);
-    launchTimer.current = setTimeout(() => onStart(final, Math.min(catCount, maxCategories), gameColors, origins), departureMs);
+    setLaunching(experimental ? "space" : "classic");
+    launchTimer.current = setTimeout(() => {
+      launchTimer.current = null;
+      setLaunching(null);
+      onStart(final, Math.min(catCount, maxCategories), gameColors, origins);
+    }, experimental ? spaceDepartureMs : departureMs);
   };
 
   const catOptions = Array.from(
@@ -246,10 +263,25 @@ export function StartScreen({
   const pillActive =
     "quiz-selection-active text-primary-foreground border-white/25";
 
+  const spaceStyle = experimental
+    ? ({ "--space-departure-duration": `${spaceDepartureMs}ms` } as CSSProperties)
+    : undefined;
+
   return (
-    <div className={`quiz-studio-start quiz-lobby-shell ${opening ? "quiz-opening" : ""} ${switchingQuiz ? "quiz-studio-switching" : ""}`}>
-      <div className="quiz-studio-atmosphere" aria-hidden="true"><span /></div>
-      <div className={`quiz-lobby-content relative w-full text-center ${launching ? "quiz-start-depart" : ""}`} style={launching ? { animationDuration: `${departureMs}ms` } : undefined} inert={launching || undefined}>
+    <div
+      className={`quiz-studio-start quiz-lobby-shell ${opening ? "quiz-opening" : ""} ${switchingQuiz ? "quiz-studio-switching" : ""} ${experimental ? "space-home" : ""}`}
+      data-launching={experimental && launching === "space" ? "" : undefined}
+      style={spaceStyle}
+    >
+      <div className="quiz-studio-atmosphere" aria-hidden="true">
+        <span />
+        {experimental && <ShipStarfield />}
+      </div>
+      <div
+        className={`quiz-lobby-content relative w-full text-center ${launching === "classic" ? "quiz-start-depart" : ""} ${experimental ? "space-home-flight" : ""}`}
+        style={launching === "classic" ? { animationDuration: `${departureMs}ms` } : undefined}
+        inert={launchInProgress || undefined}
+      >
         <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""}`}>
         <div className="quiz-entry-title lobby-title-hover">
         <h1
@@ -267,7 +299,6 @@ export function StartScreen({
 
         </div>
         <div className="quiz-entry-panel quiz-lobby-panel glass-strong">
-
           {/* QUIZ AUSWAHL */}
 
           {activeQuiz !== undefined && <section className="quiz-entry-step lobby-section lobby-quiz-section" aria-label="Quiz auswählen">
@@ -424,7 +455,7 @@ export function StartScreen({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" variant="outline" disabled={preparingPhone || launching}
+                  <Button type="button" variant="outline" disabled={preparingPhone || launchInProgress}
                     onClick={() => void preparePhone()} className="rounded-xl border-primary/35">
                     {preparingPhone ? "QR-Code wird erstellt …" : phoneConnected ? "Neu koppeln" : "QR-Code anzeigen"}
                   </Button>
@@ -456,9 +487,9 @@ export function StartScreen({
             </div>
           <Button
             onClick={handleStart}
-            disabled={launching}
+            disabled={launchInProgress}
             size="lg"
-            className="quiz-entry-cta quiz-action lobby-start-button w-full font-display uppercase"
+            className={`quiz-entry-cta quiz-action lobby-start-button w-full font-display uppercase ${experimental ? "space-home-launch-trigger" : ""}`}
           >
             <Play className="h-5 w-5" aria-hidden="true" /> Spiel starten
           </Button>
@@ -471,6 +502,7 @@ export function StartScreen({
             </div>
           </div>}
           </div>
+          {experimental && <Spacecraft quiz={displayedQuiz} />}
         </div>
         <div className="quiz-entry-footer">{footer}</div>
       </div>

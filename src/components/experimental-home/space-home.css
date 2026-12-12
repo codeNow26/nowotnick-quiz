@@ -1,0 +1,137 @@
+.space-home {
+  overflow-x: clip;
+}
+
+.space-home .quiz-lobby-panel {
+  position: relative;
+  isolation: isolate;
+}
+
+.space-home-craft {
+  --space-dock-overlap: 39px;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.space-home-hull {
+  position: absolute;
+  inset: -14px -12px;
+}
+
+.space-home-craft svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.space-home-engines,
+.space-home-cockpit {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+}
+
+.space-home-engines {
+  right: calc(100% - var(--space-dock-overlap));
+  width: clamp(128px, calc((100vw - 860px) / 2 + 11px), 223px);
+  aspect-ratio: 220 / 270;
+  clip-path: inset(-50px var(--space-dock-overlap) -50px -230px);
+}
+
+.space-home-cockpit {
+  left: calc(100% - var(--space-dock-overlap));
+  width: clamp(143px, calc((100vw - 860px) / 2 + 17px), 244px);
+  aspect-ratio: 274 / 270;
+  clip-path: inset(-50px -50px -50px var(--space-dock-overlap));
+}
+
+.space-home-pilot-button {
+  position: absolute;
+  z-index: 1;
+  left: 49%;
+  top: 46%;
+  width: 46px;
+  height: 46px;
+  translate: -50% -50%;
+  border: 0;
+  border-radius: 50%;
+  color: #eeefff;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.space-home-pilot-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+.space-home-flight[inert] .space-home-pilot-button {
+  pointer-events: none;
+}
+
+.space-home-pulse {
+  position: absolute;
+  inset: -7px -6px;
+  border-radius: 30px;
+  padding: 2px;
+  background: linear-gradient(104deg, transparent 39%, #8eb6ff 49%, #d2e0ff 52%, transparent 61%);
+  background-size: 270% 100%;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+}
+
+.space-home[data-launching] .space-home-flight {
+  animation: space-home-depart var(--space-departure-duration) ease-in both;
+}
+
+@keyframes space-home-depart {
+  0%,
+  24% {
+    transform: translateX(0);
+  }
+  48% {
+    transform: translateX(3.2vw);
+    animation-timing-function: cubic-bezier(0.58, 0.08, 0.68, 0.47);
+  }
+  100% {
+    transform: translateX(108vw);
+  }
+}
+
+@media (max-width: 1080px) {
+  .space-home-engines,
+  .space-home-cockpit {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .space-home-hull {
+    inset: -4px;
+    border: 3px solid #393354;
+    border-radius: 25px;
+    box-shadow: 0 0 0 1px #8e7cbd4a;
+  }
+
+  .space-home-hull svg {
+    display: none;
+  }
+
+  .space-home-pulse {
+    inset: -3px -3px;
+    border-radius: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .space-home[data-launching] .space-home-flight {
+    animation: none;
+  }
+}

@@ -1,0 +1,398 @@
+.space-starfield,
+.space-starfield__drift,
+.space-exhaust,
+.space-exhaust__plume {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.space-starfield {
+  overflow: clip;
+}
+
+.space-starfield__star {
+  position: absolute;
+  width: var(--star-size);
+  height: var(--star-size);
+  opacity: 0;
+  color: #e2d9ff;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 5px currentColor;
+  animation: space-star-drift 24s linear infinite;
+}
+
+.space-starfield__star:nth-child(3n) {
+  color: #b6dfff;
+}
+
+.space-starfield__star::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 23px;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, currentColor, transparent);
+  opacity: 0;
+  transform: scaleX(0.08);
+  transform-origin: left center;
+  transition:
+    transform 780ms cubic-bezier(0.55, 0.02, 0.94, 0.61),
+    opacity 450ms ease-in;
+}
+
+.space-home[data-launching] .space-starfield__drift {
+  animation: space-star-accelerate var(--space-departure-duration, 750ms)
+    cubic-bezier(0.48, 0.03, 0.82, 0.5) both;
+}
+
+.space-home[data-launching] .space-starfield__star::after {
+  opacity: 0.72;
+  transform: scaleX(1);
+}
+
+@keyframes space-star-drift {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  15%,
+  80% {
+    opacity: 0.62;
+  }
+  100% {
+    translate: -22vw 0;
+    opacity: 0;
+  }
+}
+
+@keyframes space-star-accelerate {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: -26vw 0;
+  }
+}
+
+.space-exhaust__nozzle {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.space-exhaust__nozzle[data-nozzle="upper"] {
+  top: 30%;
+  left: 11.36%;
+}
+
+.space-exhaust__nozzle[data-nozzle="lower"] {
+  top: 69.63%;
+  left: 6.82%;
+}
+
+.space-exhaust__plume {
+  opacity: 0.6;
+  transform-origin: right center;
+  transition:
+    transform 680ms cubic-bezier(0.25, 0.65, 0.35, 1),
+    opacity 530ms ease;
+}
+
+.space-exhaust__plume::before,
+.space-exhaust__plume::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 0;
+  translate: 0 -50%;
+  border-radius: 50%;
+}
+
+.space-exhaust__plume::before {
+  width: clamp(42px, 6vw, 95px);
+  height: 26px;
+  background: radial-gradient(ellipse at 87% 50%, #93a6ff9e, #735be243 30%, transparent 70%);
+  filter: blur(4px);
+}
+
+.space-exhaust__plume::after {
+  width: clamp(26px, 4vw, 62px);
+  height: 10px;
+  background: radial-gradient(
+    ellipse at 87% 50%,
+    #d9e8fff0,
+    #9e9affaa 19%,
+    #665cff55 44%,
+    transparent 71%
+  );
+}
+
+.space-exhaust__spark {
+  position: absolute;
+  top: var(--spark-y);
+  right: 0;
+  width: calc(3 * var(--spark-size));
+  height: var(--spark-size);
+  border-radius: 100%;
+  background: linear-gradient(90deg, #7d76ff15, #c0cbff);
+  opacity: 0;
+  animation: space-exhaust-stream 1.5s linear infinite;
+}
+
+.space-exhaust__spark:nth-child(3n) {
+  background: linear-gradient(90deg, #605fff22, #a9e3ff);
+}
+
+.space-home:has(.space-home-launch-trigger:enabled:is(:hover, :focus-visible))
+  .space-exhaust__plume {
+  opacity: 0.94;
+  transform: scale(1.36, 1.22);
+}
+
+.space-home[data-launching] .space-exhaust__plume {
+  opacity: 1;
+  transform: scale(1.95, 1.46);
+  transition-duration: 400ms;
+}
+
+@keyframes space-exhaust-stream {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+    scale: 0.55 0.7;
+  }
+  13% {
+    opacity: 0.82;
+  }
+  75% {
+    opacity: 0.36;
+  }
+  100% {
+    opacity: 0;
+    translate: var(--spark-distance) var(--spark-drift);
+    scale: 1.1 0.6;
+  }
+}
+
+.space-ship__engine-light {
+  opacity: 0.78;
+  transition: opacity 520ms ease;
+}
+
+.space-home:has(.space-home-launch-trigger:enabled:is(:hover, :focus-visible))
+  .space-ship__engine-light,
+.space-home[data-launching] .space-ship__engine-light {
+  opacity: 1;
+}
+
+.space-ship__position-light {
+  animation: space-position-light 9.3s ease-in-out infinite;
+}
+
+.space-ship__position-light:nth-child(even) {
+  animation-duration: 12.1s;
+  animation-delay: -3.2s;
+}
+
+@keyframes space-position-light {
+  0%,
+  52%,
+  77%,
+  100% {
+    opacity: 0.56;
+  }
+  62% {
+    opacity: 0.94;
+  }
+}
+
+.space-ship__glass-sheen {
+  opacity: 0.28;
+  animation: space-glass-sheen 12.8s -2.7s ease-in-out infinite;
+}
+
+@keyframes space-glass-sheen {
+  0%,
+  56%,
+  100% {
+    opacity: 0.28;
+    translate: 0 0;
+  }
+  72% {
+    opacity: 0.47;
+    translate: 3px -1px;
+  }
+}
+
+.space-ship__trim {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: space-move-trim 15.3s ease-in-out infinite;
+}
+
+@keyframes space-move-trim {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  45% {
+    rotate: 1.2deg;
+  }
+  72% {
+    rotate: -0.5deg;
+  }
+}
+
+.space-ship__pilot-head,
+.space-ship__pilot-eyes,
+.space-ship__pilot-mouth,
+.space-ship__pilot-arm {
+  transform-box: fill-box;
+}
+
+.space-ship__pilot-head,
+.space-ship__pilot-eyes,
+.space-ship__pilot-mouth {
+  transform-origin: center;
+}
+
+.space-ship__pilot-head {
+  transition:
+    translate 500ms cubic-bezier(0.25, 0.65, 0.35, 1),
+    rotate 500ms cubic-bezier(0.25, 0.65, 0.35, 1);
+}
+
+.space-home:has(.space-home-launch-trigger:enabled:is(:hover, :focus-visible))
+  .space-ship__pilot-head,
+.space-home[data-launching] .space-ship__pilot-head {
+  translate: 1.7px -0.7px;
+  rotate: 3deg;
+}
+
+.space-ship__pilot-eyes {
+  animation: space-pilot-blink 11.8s -1.6s ease-in-out infinite;
+}
+
+@keyframes space-pilot-blink {
+  0%,
+  24%,
+  27%,
+  72%,
+  75%,
+  100% {
+    scale: 1;
+  }
+  25.2%,
+  73.2% {
+    scale: 1 0.12;
+  }
+}
+
+.space-home [data-pilot-action="look"] .space-ship__pilot-head {
+  animation: space-pilot-look 1.24s ease-in-out;
+}
+
+@keyframes space-pilot-look {
+  26% {
+    translate: -2px -0.7px;
+    rotate: -7deg;
+  }
+  65% {
+    translate: 2px -0.9px;
+    rotate: 5deg;
+  }
+}
+
+.space-home [data-pilot-action="yawn"] .space-ship__pilot-head {
+  animation: space-pilot-yawn 1.28s ease-in-out;
+}
+
+.space-home [data-pilot-action="yawn"] .space-ship__pilot-mouth {
+  animation: space-pilot-yawn-mouth 1.28s ease-in-out;
+}
+
+@keyframes space-pilot-yawn {
+  35%,
+  63% {
+    translate: 0 -2.4px;
+    rotate: -5deg;
+  }
+}
+
+@keyframes space-pilot-yawn-mouth {
+  34%,
+  62% {
+    scale: 0.78 2.25;
+  }
+}
+
+.space-home [data-pilot-action="wave"] .space-ship__pilot-arm {
+  animation: space-pilot-wave 1.02s ease-in-out;
+}
+
+.space-home [data-pilot-action="wave"] .space-ship__pilot-head {
+  animation: space-pilot-nod 1.02s ease-in-out;
+}
+
+@keyframes space-pilot-wave {
+  26%,
+  60% {
+    rotate: -91deg;
+  }
+  44%,
+  75% {
+    rotate: -72deg;
+  }
+}
+
+@keyframes space-pilot-nod {
+  24%,
+  65% {
+    rotate: -5deg;
+  }
+  42% {
+    rotate: 2deg;
+  }
+}
+
+@media (max-width: 700px) {
+  .space-starfield__star:nth-child(even) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .space-starfield__drift,
+  .space-starfield__star,
+  .space-starfield__star::after,
+  .space-exhaust__plume,
+  .space-exhaust__spark,
+  .space-ship__engine-light,
+  .space-ship__position-light,
+  .space-ship__glass-sheen,
+  .space-ship__trim,
+  .space-ship__pilot-head,
+  .space-ship__pilot-eyes,
+  .space-ship__pilot-mouth,
+  .space-ship__pilot-arm {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .space-starfield__star {
+    opacity: 0.42;
+  }
+
+  .space-exhaust__spark,
+  .space-starfield__star::after {
+    display: none;
+  }
+
+  .space-home [data-pilot-action="wave"] .space-ship__pilot-arm {
+    rotate: -91deg;
+  }
+}

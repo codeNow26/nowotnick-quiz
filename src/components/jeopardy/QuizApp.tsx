@@ -20,6 +20,7 @@ import { gsap } from "gsap";
 import { Link } from "@tanstack/react-router";
 import { CreateQuiz } from "./CreateQuiz";
 import { StartScreen } from "@/components/jeopardy/StartScreen";
+import { SpaceHomeToggle } from "@/components/experimental-home/SpaceHomeToggle";
 import { Board } from "@/components/jeopardy/Board";
 import { useGameStartAnimation, type CandidateOrigin } from "./GameStartSequence";
 import { readPlayerPreferences, normalizeColors } from "@/lib/player-preferences";
@@ -99,6 +100,7 @@ function getSoleLeaderIndex(
   return leaders[0].index;
 }
 export function QuizApp({ customId, editInitially = false }: { customId?: string; editInitially?: boolean }) {
+  const [experimentalHome, setExperimentalHome] = useState(false);
   const [gameEntering, setGameEntering] = useState(false);
   // Browsers require a local gesture before amplified Web Audio can play.
   // The host's first interaction (e.g. starting a quiz) unlocks it for phone triggers.
@@ -992,6 +994,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           selectedCategoryCount={activeCategoryCount}
           onCategoryCountChange={setActiveCategoryCount}
           key={customId ?? "fixed-quizzes"}
+          experimental={!customId && experimentalHome}
           activeQuiz={customId ? undefined : quizSlot}
           displayedQuiz={loadedSlot ?? undefined}
           switchingQuiz={loading}
@@ -1022,6 +1025,12 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           <div className="lobby-toolbar-group" role="group" aria-label="Anzeige und Ton">
             <FullscreenButton compact />
             {renderMusicControls()}
+            {!customId && (
+              <SpaceHomeToggle
+                active={experimentalHome}
+                onToggle={() => setExperimentalHome((current) => !current)}
+              />
+            )}
           </div>
           <Button
             variant="outline"
