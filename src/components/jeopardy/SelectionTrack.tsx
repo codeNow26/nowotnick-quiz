@@ -63,10 +63,6 @@ export function SelectionTrack({ value, className, children }: SelectionTrackPro
   }, []);
 
   useLayoutEffect(() => {
-    position(false);
-  }, [className, position]);
-
-  useLayoutEffect(() => {
     position(true);
   }, [value, position]);
 

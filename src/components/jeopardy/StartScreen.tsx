@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ClassicLaunchMaterial } from "@/components/classic-home/ClassicLaunchMaterial";
 import "@/components/classic-home/classic-title.css";
-import "@/components/classic-home/classic-number-tracks.css";
 import "@/components/classic-home/classic-panel.css";
 import { Spacecraft, spaceDepartureMs } from "@/components/experimental-home/Spacecraft";
 import { ShipStarfield } from "@/components/experimental-home/ShipParticles";
@@ -278,7 +277,6 @@ export function StartScreen({
   const spaceStyle = experimental
     ? ({ "--space-departure-duration": `${spaceDepartureMs}ms` } as CSSProperties)
     : undefined;
-  const classicTrackClass = classicHome ? " classic-number-track" : "";
   const launchClass = experimental ? " space-home-launch-trigger" : classicHome ? " classic-launch-button" : "";
 
   return (
@@ -375,7 +373,7 @@ export function StartScreen({
 
           <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Spieler">
             <h2 className="lobby-section-label">Spieleranzahl</h2>
-            <SelectionTrack value={count} className={`lobby-number-options lobby-player-options${classicTrackClass}`}>
+            <SelectionTrack value={count} className="lobby-number-options lobby-player-options">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <button
                   data-selection-value={n}
@@ -398,7 +396,7 @@ export function StartScreen({
 
           <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Kategorien">
             <h2 className="lobby-section-label">Kategorien</h2>
-            <SelectionTrack value={catCount} className={`lobby-number-options lobby-category-options${classicTrackClass}`}>
+            <SelectionTrack value={catCount} className="lobby-number-options lobby-category-options">
               {catOptions.map((n) => (
                 <button
                   data-selection-value={n}

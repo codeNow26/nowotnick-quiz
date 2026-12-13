@@ -28,7 +28,7 @@
 .classic-lobby-panel:has(
   :where(
     .candidate-input:focus,
-    .classic-number-track :focus-visible,
+    .lobby-number-options :focus-visible,
     .classic-launch-button:focus-visible
   )
 ) {
