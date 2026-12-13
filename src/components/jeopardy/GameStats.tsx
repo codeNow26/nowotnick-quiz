@@ -82,8 +82,14 @@ export function GameStats({
   });
   const motion = animateCeremony ? "result-animated" : "";
   return (
-    <div className={"fixed inset-0 z-[200] overflow-y-auto bg-background/95 backdrop-blur-xl " + motion}>
+    <div className={"quiz-results-scroll fixed inset-0 z-[200] overflow-y-auto bg-background/95 backdrop-blur-xl " + motion}>
       <style>{`
+        .quiz-results-scroll { scrollbar-width: thin; scrollbar-color: #4a4168 transparent; }
+        .quiz-results-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
+        .quiz-results-scroll::-webkit-scrollbar-track { background: transparent; }
+        .quiz-results-scroll::-webkit-scrollbar-thumb { background: #4a4168; border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; }
+        .quiz-results-scroll::-webkit-scrollbar-thumb:hover { background-color: #7866a5; }
+        @media (forced-colors: active) { .quiz-results-scroll { scrollbar-color: auto; } }
         @keyframes result-rise { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:translateY(0); } }
         @keyframes result-podium { from { opacity:0; transform:scaleY(.08); } to { opacity:1; transform:scaleY(1); } }
         @keyframes result-reveal { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
