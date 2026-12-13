@@ -145,6 +145,8 @@ export function hasValidChoices(question: Question): boolean {
 
 export { playerColor } from "./player-preferences";
 export interface QuestionResult {
+  /** Player who selected the question, independently of the awarded result. */
+  chooserIndex?: number;
   question: Question;
   category: string;
   value: number;
