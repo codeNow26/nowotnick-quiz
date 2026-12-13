@@ -1101,6 +1101,18 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     } else {
       revealOrigin.current = { x: 0, y: 8 };
     }
+    // An unfinished estimate belongs to the player selecting it now.
+    // Preserve previously locked attempts and their owners on resume.
+    if (category?.questions[questionToOpen.question]?.type === "estimate" &&
+        !answered[questionToOpen.category]?.[questionToOpen.question] &&
+        players[turnPlayerIndex]) {
+      const key = `${questionToOpen.category}:${questionToOpen.question}`;
+      setFormatRounds(previous => {
+        const before = previous[key] ?? {};
+        if (before.locked || before.owner === turnPlayerIndex) return previous;
+        return { ...previous, [key]: { ...before, owner: turnPlayerIndex } };
+      });
+    }
     setActive(questionToOpen);
   };
   const closeQuestion = () => {
@@ -1756,6 +1768,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
         review={activeResult}
         category={activeResult?.category ?? activeCategory}
         players={players}
+        activePlayerIndex={turnPlayerIndex}
         onResolve={
           handleResolve
         }
