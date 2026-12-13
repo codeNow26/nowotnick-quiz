@@ -1492,7 +1492,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
     if (players.length > 0) setTurnPlayerIndex((turnPlayerIndex + 1) % players.length);
     setResults(prev => ({ ...prev, [`${active.category}:${active.question}`]: {
       question: structuredClone(activeQuestion!), category: activeCategory,
-      value: resolvedValue, playerIndex, correct, selectedChoice, attempt,
+      value: resolvedValue, playerIndex, chooserIndex: turnPlayerIndex, correct, selectedChoice, attempt,
     } }));
     setAnswered((prev) => {
       const next =
@@ -1569,6 +1569,7 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           onBackToSelection={testSession ? undefined : () => void returnToQuizSelection()}
           players={players}
           stats={gameStats}
+          results={results}
           animateCeremony={ceremonyOpen}
           onClose={() => {
             setCeremonyOpen(false);
