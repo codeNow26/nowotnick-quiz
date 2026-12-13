@@ -1,0 +1,56 @@
+.quiz-studio-start .quiz-lobby-panel.classic-lobby-panel {
+  position: relative;
+  border-radius: 34px 21px 36px 22px / 26px 20px 26px 24px;
+  border-color: #b6a4e233;
+  border-top-color: var(--classic-panel-edge, #d7c7f640);
+  border-right-color: #a48fc931;
+  box-shadow:
+    inset 0 1px 0 #f4eaff0b,
+    inset 0 -1px 0 #0705116e,
+    0 16px 52px -25px #5a41d789;
+  transition: border-color 360ms ease;
+}
+
+.classic-lobby-panel::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid #d5c6ef45;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--classic-panel-seam-opacity, 0.62);
+  mask-image:
+    radial-gradient(ellipse 52% 56% at 2% 1%, #000 14%, transparent 100%),
+    radial-gradient(ellipse 38% 42% at 98% 99%, #000a 12%, transparent 100%);
+  transition: opacity 360ms ease;
+}
+
+.classic-lobby-panel:has(
+  :where(
+    .candidate-input:focus,
+    .classic-number-track :focus-visible,
+    .classic-launch-button:focus-visible
+  )
+) {
+  --classic-panel-edge: #e6d9fc62;
+  --classic-panel-seam-opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .quiz-studio-start .quiz-lobby-panel.classic-lobby-panel {
+    border-radius: 25px 17px 26px 16px / 21px 16px 20px 19px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-studio-start .quiz-lobby-panel.classic-lobby-panel,
+  .classic-lobby-panel::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .classic-lobby-panel::before {
+    display: none;
+  }
+}

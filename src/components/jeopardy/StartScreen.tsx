@@ -4,6 +4,10 @@ import { useAppVersionUpdate } from "@/lib/app-version-update";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ClassicLaunchMaterial } from "@/components/classic-home/ClassicLaunchMaterial";
+import "@/components/classic-home/classic-title.css";
+import "@/components/classic-home/classic-number-tracks.css";
+import "@/components/classic-home/classic-panel.css";
 import { Spacecraft, spaceDepartureMs } from "@/components/experimental-home/Spacecraft";
 import { ShipStarfield } from "@/components/experimental-home/ShipParticles";
 import { SelectionTrack } from "./SelectionTrack";
@@ -77,6 +81,7 @@ export function StartScreen({
   const previousSettingsHeight = useRef<number | null>(null);
   const switchBusy = switchingQuiz || Boolean(switchError);
   const launchInProgress = launching !== null;
+  const classicHome = !experimental && activeQuiz !== undefined;
   useLayoutEffect(() => {
     if (openingDecision.current === null) {
       openingDecision.current = !openingPlayed;
@@ -96,7 +101,14 @@ export function StartScreen({
     if (previous === displayedQuiz || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setOpening(false);
     const targets = [titleRef.current, settingsRef.current].filter((node): node is HTMLDivElement => node !== null);
-    const animation = gsap.fromTo(targets, { opacity: 0.25, y: 7 }, { opacity: 1, y: 0, duration: 0.48, stagger: 0.045, ease: "power3.out", clearProps: "opacity,transform", overwrite: "auto" });
+    const animation = gsap.fromTo(
+      targets,
+      {
+        opacity: 0.25,
+        y: (_: number, element: HTMLDivElement) => (classicHome && element === titleRef.current ? 0 : 7),
+      },
+      { opacity: 1, y: 0, duration: 0.48, stagger: 0.045, ease: "power3.out", clearProps: "opacity,transform", overwrite: "auto" },
+    );
     const settings = settingsRef.current;
     const toHeight = settings?.getBoundingClientRect().height ?? 0;
     const resize = settings && fromHeight !== null && Math.abs(fromHeight - toHeight) > 2
@@ -106,7 +118,7 @@ export function StartScreen({
       animation.kill(); resize?.kill();
       gsap.set(targets, { clearProps: "opacity,transform,height,overflow" });
     };
-  }, [displayedQuiz, switchBusy]);
+  }, [displayedQuiz, switchBusy, classicHome]);
   const [preparingPhone, setPreparingPhone] = useState(false);
   const [phoneError, setPhoneError] = useState("");
   const launchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -266,6 +278,8 @@ export function StartScreen({
   const spaceStyle = experimental
     ? ({ "--space-departure-duration": `${spaceDepartureMs}ms` } as CSSProperties)
     : undefined;
+  const classicTrackClass = classicHome ? " classic-number-track" : "";
+  const launchClass = experimental ? " space-home-launch-trigger" : classicHome ? " classic-launch-button" : "";
 
   return (
     <div
@@ -282,10 +296,10 @@ export function StartScreen({
         style={launching === "classic" ? { animationDuration: `${departureMs}ms` } : undefined}
         inert={launchInProgress || undefined}
       >
-        <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""}`}>
+        <div ref={titleRef} className={`quiz-entry-heading ${switchBusy ? "quiz-switch-dim" : ""} ${classicHome ? "classic-lobby-heading" : ""}`}>
         <div className="quiz-entry-title lobby-title-hover">
         <h1
-          className="quiz-title quiz-lobby-title font-display text-foreground tracking-tight uppercase"
+          className={`quiz-title quiz-lobby-title font-display text-foreground tracking-tight uppercase${classicHome ? " classic-lobby-title" : ""}`}
         >
           {title}
         </h1>
@@ -298,7 +312,7 @@ export function StartScreen({
         )}
 
         </div>
-        <div className="quiz-entry-panel quiz-lobby-panel glass-strong">
+        <div className={`quiz-entry-panel quiz-lobby-panel glass-strong${classicHome ? " classic-lobby-panel" : ""}`}>
           {/* QUIZ AUSWAHL */}
 
           {activeQuiz !== undefined && <section className="quiz-entry-step lobby-section lobby-quiz-section" aria-label="Quiz auswählen">
@@ -361,7 +375,7 @@ export function StartScreen({
 
           <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Spieler">
             <h2 className="lobby-section-label">Spieleranzahl</h2>
-            <SelectionTrack value={count} className="lobby-number-options lobby-player-options">
+            <SelectionTrack value={count} className={`lobby-number-options lobby-player-options${classicTrackClass}`}>
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <button
                   data-selection-value={n}
@@ -384,7 +398,7 @@ export function StartScreen({
 
           <section className="quiz-entry-step lobby-section lobby-config-row" aria-label="Anzahl der Kategorien">
             <h2 className="lobby-section-label">Kategorien</h2>
-            <SelectionTrack value={catCount} className="lobby-number-options lobby-category-options">
+            <SelectionTrack value={catCount} className={`lobby-number-options lobby-category-options${classicTrackClass}`}>
               {catOptions.map((n) => (
                 <button
                   data-selection-value={n}
@@ -489,8 +503,9 @@ export function StartScreen({
             onClick={handleStart}
             disabled={launchInProgress}
             size="lg"
-            className={`quiz-entry-cta quiz-action lobby-start-button w-full font-display uppercase ${experimental ? "space-home-launch-trigger" : ""}`}
+            className={`quiz-entry-cta quiz-action lobby-start-button w-full font-display uppercase${launchClass}`}
           >
+            {classicHome && <ClassicLaunchMaterial />}
             <Play className="h-5 w-5" aria-hidden="true" /> Spiel starten
           </Button>
           </div>
