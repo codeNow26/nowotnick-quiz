@@ -1,7 +1,6 @@
 import { privateQuizExtrasEnabled } from "@/lib/quiz-features";
 import { readUpdateSelection } from "@/lib/app-version-update";
 import { readQuizSavedGames, writeSavedGame, deleteSavedGame, gameStorageKey, type GameBoard, type SavedGame } from "@/lib/saved-game";
-import { AwardCeremony } from "./AwardCeremony";
 import { FullscreenButton } from "./FullscreenButton";
 import { ConfirmResetDialog } from "./ConfirmResetDialog";
 import { BonusHostRound } from "./BonusHostRound";
@@ -652,14 +651,17 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
   }, [preparedBonus?.session.id, tvHostRecoveryTick]);
 
   useEffect(() => {
-    if (screen !== "game" || !allAnswered || active || showStats || ceremonyPlayed.current) return;
-    // Let the final score settle before entering the podium.
+    if (screen !== "game" || !allAnswered || players.length === 0 || active || activeBonus !== null || showStats || ceremonyPlayed.current || endingGame || gameEntering) return;
+    // Let the final score settle and do not interrupt a pending bonus round.
+    if (privateQuizExtrasEnabled && nextBonus >= 0) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const timer = window.setTimeout(() => {
       ceremonyPlayed.current = true;
-      setCeremonyOpen(true);
-    }, 1150);
+      setCeremonyOpen(!reducedMotion);
+      setShowStats(true);
+    }, reducedMotion ? 0 : 850);
     return () => window.clearTimeout(timer);
-  }, [screen, allAnswered, active, showStats]);
+  }, [screen, allAnswered, players.length, active, activeBonus, nextBonus, showStats, endingGame, gameEntering]);
   const renderMusicControls = () => (
     <div className="relative flex items-center gap-2">
       <Popover onOpenChange={open => { if (open) setShowVolume(false); }}>
@@ -1567,13 +1569,14 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
           onBackToSelection={testSession ? undefined : () => void returnToQuizSelection()}
           players={players}
           stats={gameStats}
-          onClose={() =>
-            setShowStats(false)
-          }
+          animateCeremony={ceremonyOpen}
+          onClose={() => {
+            setCeremonyOpen(false);
+            setShowStats(false);
+          }}
           onNewGame={requestNewGame}
         />
       )}
-      {ceremonyOpen && <AwardCeremony players={players} onDismiss={() => setCeremonyOpen(false)} />}
       <header className="quiz-game-header">
         <h1
           className="quiz-title quiz-game-title font-display text-foreground tracking-tight uppercase"
@@ -1637,9 +1640,12 @@ export function QuizApp({ customId, editInitially = false }: { customId?: string
               : `Gemeinsamer Sieg mit ${winner.score} Punkten!`}
           </p>
           <Button
-            onClick={() =>
-              setShowStats(true)
-            }
+            onClick={() => {
+              const firstPresentation = !ceremonyPlayed.current;
+              ceremonyPlayed.current = true;
+              setCeremonyOpen(firstPresentation && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+              setShowStats(true);
+            }}
             size="lg"
             className="rounded-2xl font-display uppercase tracking-wider"
           >
