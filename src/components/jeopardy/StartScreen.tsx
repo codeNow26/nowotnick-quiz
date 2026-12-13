@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ClassicLaunchMaterial } from "@/components/classic-home/ClassicLaunchMaterial";
-import { ClassicAmbientFlow } from "@/components/classic-home/ClassicAmbientFlow";
 import "@/components/classic-home/classic-title.css";
 import "@/components/classic-home/classic-panel.css";
 import { Spacecraft, spaceDepartureMs } from "@/components/experimental-home/Spacecraft";
@@ -284,12 +283,12 @@ export function StartScreen({
     <div
       className={`quiz-studio-start quiz-lobby-shell ${opening ? "quiz-opening" : ""} ${switchingQuiz ? "quiz-studio-switching" : ""} ${experimental ? "space-home" : ""}`}
       data-launching={experimental && launching === "space" ? "" : undefined}
+      data-classic-ambient={classicHome || undefined}
       style={spaceStyle}
     >
       <div className="quiz-studio-atmosphere" aria-hidden="true">
         <span />
         {experimental && <ShipStarfield />}
-        {classicHome && <ClassicAmbientFlow />}
       </div>
       <div
         className={`quiz-lobby-content relative w-full text-center ${launching === "classic" ? "quiz-start-depart" : ""} ${experimental ? "space-home-flight" : ""}`}

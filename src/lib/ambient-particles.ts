@@ -1,3 +1,4 @@
+import { createClassicAmbientFlow } from "./classic-ambient-flow";
 import { createAurora } from "./sky-atmosphere";
 import { createSkyEvents } from "./sky-events";
 
@@ -105,6 +106,9 @@ export function startParticleCanvas(
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
   const skyEvents = createSkyEvents();
   const paintAurora = aurora && createAurora(aurora);
+  const classicFlow = createClassicAmbientFlow();
+  let classicLobby: HTMLElement | null = null;
+  let pressed: { x: number; y: number } | undefined;
   let targetX = 0,
     targetY = 0,
     depthX = 0,
@@ -113,13 +117,66 @@ export function startParticleCanvas(
     targetX = 0;
     targetY = 0;
   };
+  const releaseDepth = () => {
+    center();
+    classicFlow.steer();
+  };
+  const resetPointer = () => {
+    releaseDepth();
+    pressed = undefined;
+  };
+  const isBackdrop = (target: EventTarget | null) =>
+    classicLobby &&
+    !covered &&
+    !document.hidden &&
+    !reduced.matches &&
+    target instanceof Element &&
+    !target.closest(
+      ".quiz-lobby-panel, .quiz-entry-heading, .quiz-entry-footer, .quiz-lobby-toolbar, button, a, input, select, textarea, [role=dialog], [role=alertdialog], [role=menu], [contenteditable=true]",
+    );
   const track = (event: PointerEvent) => {
+    if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 10) {
+      pressed = undefined;
+    }
     if (reduced.matches || !finePointer.matches || covered || event.pointerType !== "mouse") return;
     targetX = Math.max(-1, Math.min(1, (event.clientX * 2) / width - 1));
     targetY = Math.max(-1, Math.min(1, (event.clientY * 2) / height - 1));
+    if (classicLobby) {
+      classicFlow.steer(
+        isBackdrop(event.target) ? { x: (targetX + 1) / 2, y: (targetY + 1) / 2 } : undefined,
+      );
+    }
+  };
+  const press = (event: PointerEvent) => {
+    pressed =
+      event.isPrimary && event.button === 0 && isBackdrop(event.target)
+        ? { x: event.clientX, y: event.clientY }
+        : undefined;
+  };
+  const plant = (event: MouseEvent) => {
+    const origin = pressed;
+    pressed = undefined;
+    if (
+      !origin ||
+      event.detail === 0 ||
+      event.defaultPrevented ||
+      !isBackdrop(event.target) ||
+      Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 10
+    )
+      return;
+    classicFlow.plant(
+      { x: event.clientX, y: event.clientY },
+      elapsed,
+      width,
+      height,
+      classicLobby?.querySelector(".quiz-lobby-panel")?.getBoundingClientRect(),
+    );
   };
   const updateDepth = (dt: number) => {
-    if (!finePointer.matches || reduced.matches) center();
+    if (!finePointer.matches || reduced.matches) {
+      center();
+      classicFlow.steer();
+    }
     const ease = reduced.matches || !finePointer.matches ? 1 : 1 - Math.exp(-dt * 6);
     const nextX = depthX + (targetX - depthX) * ease;
     const nextY = depthY + (targetY - depthY) * ease;
@@ -162,7 +219,7 @@ export function startParticleCanvas(
     g.fillRect(6, 31, 52, 2);
   }
   const draw = () => {
-    paintAurora?.(elapsed, width, height);
+    paintAurora?.(elapsed, width, height, classicLobby ? classicFlow.influence : undefined);
     ctx.clearRect(0, 0, width, height);
     const special = Math.max(1, Math.round(count * 0.05));
     const soft = Math.round(count * 0.25);
@@ -186,7 +243,11 @@ export function startParticleCanvas(
       }
     }
     ctx.globalAlpha = 1;
-    if (!reduced.matches) skyEvents(ctx, elapsed, width, height);
+    if (!reduced.matches) {
+      skyEvents(ctx, elapsed, width, height);
+      if (classicLobby)
+        classicFlow.draw(ctx, elapsed, width, height, depthX, depthY, sprites.get("220,210,255"));
+    }
   };
   const stop = () => {
     if (frame) cancelAnimationFrame(frame);
@@ -203,12 +264,14 @@ export function startParticleCanvas(
     const dt = last === null ? 0 : Math.min(Math.max(0, now - last), 50) / 1000;
     elapsed += dt;
     updateDepth(dt);
+    if (classicLobby) classicFlow.advance(elapsed, dt);
     last = now;
     draw();
     frame = requestAnimationFrame(tick);
   };
   const sync = () => {
     stop();
+    if (reduced.matches) classicFlow.clear();
     if (disposed || document.hidden || covered) return;
     updateDepth(0);
     draw();
@@ -224,24 +287,34 @@ export function startParticleCanvas(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     sync();
   };
-  const checkCovered = () => {
+  const syncContext = () => {
+    const lobby = document.querySelector<HTMLElement>("[data-classic-ambient]");
+    if (lobby !== classicLobby) {
+      classicLobby = lobby;
+      classicFlow.clear();
+      pressed = undefined;
+    }
     const next = !!document.querySelector('[role="dialog"][data-state="open"]');
     if (next !== covered) {
       covered = next;
+      if (covered) resetPointer();
       sync();
     }
   };
-  const observer = new MutationObserver(checkCovered);
+  const observer = new MutationObserver(syncContext);
   observer.observe(document.body, {
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ["data-state"],
+    attributeFilter: ["data-state", "data-classic-ambient"],
   });
-  covered = !!document.querySelector('[role="dialog"][data-state="open"]');
+  syncContext();
   window.addEventListener("pointermove", track, { passive: true });
-  document.addEventListener("pointerleave", center);
-  window.addEventListener("blur", center);
+  document.addEventListener("pointerdown", press, { capture: true, passive: true });
+  document.addEventListener("click", plant);
+  document.addEventListener("pointerleave", releaseDepth);
+  document.addEventListener("pointercancel", resetPointer);
+  window.addEventListener("blur", resetPointer);
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", sync);
@@ -251,8 +324,11 @@ export function startParticleCanvas(
     stop();
     observer.disconnect();
     window.removeEventListener("pointermove", track);
-    document.removeEventListener("pointerleave", center);
-    window.removeEventListener("blur", center);
+    document.removeEventListener("pointerdown", press, true);
+    document.removeEventListener("click", plant);
+    document.removeEventListener("pointerleave", releaseDepth);
+    document.removeEventListener("pointercancel", resetPointer);
+    window.removeEventListener("blur", resetPointer);
     window.removeEventListener("resize", resize);
     document.removeEventListener("visibilitychange", sync);
     reduced.removeEventListener("change", sync);
