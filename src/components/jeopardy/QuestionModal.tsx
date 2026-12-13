@@ -32,6 +32,7 @@ interface QuestionModalProps {
   value: number;
   category: string;
   players: { name: string; score: number; color?:string }[];
+  activePlayerIndex?: number;
   onResolve: (
     playerIndex: number | null,
     correct: boolean,
@@ -71,6 +72,7 @@ function QuestionModalContent({
   value,
   category,
   players,
+  activePlayerIndex,
   onResolve,
   onClose,
 }: QuestionModalProps) {
@@ -87,8 +89,9 @@ function QuestionModalContent({
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
   }, [revealed]);
-  const [selectedPlayer, setSelectedPlayer] =
-    useState<number | null>(null);
+  const [manualPlayer, setSelectedPlayer] = useState<number | null>(null);
+  const automaticPlayer = activePlayerIndex !== undefined && Number.isInteger(activePlayerIndex) && activePlayerIndex >= 0 && activePlayerIndex < players.length ? activePlayerIndex : null;
+  const selectedPlayer = automaticPlayer ?? manualPlayer;
   const [timeLeft, setTimeLeft] =
     useState<number | null>(null);
   const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
@@ -164,6 +167,11 @@ function QuestionModalContent({
     const id = window.setTimeout(() => dispatchRound({ kind: "advance" }), autoSeconds * 1000);
     return () => window.clearTimeout(id);
   }, [open, review, revealed, mediaReady, autoSeconds, stage, dispatchRound]);
+  // Persist the automatic owner in the existing format-round state, including resumed questions.
+  useEffect(() => {
+    if (!open || review || question?.type !== "estimate" || players.length <= 1 || automaticPlayer === null || round?.owner !== undefined) return;
+    dispatchRound({ kind: "claim", player: automaticPlayer });
+  }, [open, review, question, players.length, automaticPlayer, round?.owner, dispatchRound]);
   if (!question) {
     return null;
   }
@@ -187,6 +195,8 @@ function QuestionModalContent({
   const estimate = estimateSettings(question),
     location = locationSettings(question);
   const owner = players.length === 1 ? 0 : (round?.owner ?? null);
+  const displayedPlayerIndex = isEstimate ? (owner ?? automaticPlayer) : selectedPlayer;
+  const displayedPlayer = displayedPlayerIndex === null ? undefined : players[displayedPlayerIndex];
   const numberText = estimateRaw.trim().replace(",", ".");
   const typed = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(numberText)
     ? Number(numberText)
@@ -481,6 +491,7 @@ function QuestionModalContent({
             "
           />
           {/* Kategorie */}
+          <div className="min-w-0">
           <div className="flex min-w-0 items-center gap-3">
             <div
               className="
@@ -499,6 +510,13 @@ function QuestionModalContent({
             >
               {category}
             </span>
+          </div>
+          {!review && automaticPlayer !== null && displayedPlayer && displayedPlayerIndex !== null && (
+            <p className="mt-1 flex items-center gap-2 text-xs font-semibold md:text-sm" style={{ color: playerColor(displayedPlayerIndex, displayedPlayer.color) }}>
+              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+              <span className="min-w-0 break-words">{displayedPlayer.name} ist dran</span>
+            </p>
+          )}
           </div>
           {/* Punktwert */}
           <div
@@ -583,7 +601,7 @@ function QuestionModalContent({
                 <p role="alert" className="rounded-xl border border-amber-400/25 p-4 text-amber-200">
                   {formatIssue}
                 </p>
-              ) : isEstimate && owner === null && !review ? (
+              ) : isEstimate && owner === null && !review && automaticPlayer === null ? (
                 <div className="space-y-4">
                   <h3 className="font-display text-xl">Wer hat die Schätzfrage gewählt?</h3>
                   <div className="flex flex-wrap justify-center gap-2">
@@ -604,7 +622,7 @@ function QuestionModalContent({
                 </div>
               ) : (
                 <>
-                  {isEstimate && !review && owner !== null && (
+                  {isEstimate && !review && owner !== null && automaticPlayer === null && (
                     <p className="text-sm font-semibold text-primary">Schätzung von {players[owner]?.name}</p>
                   )}
                   <p className="quiz-question-ink whitespace-pre-line break-words text-2xl font-bold md:text-4xl">
@@ -841,7 +859,7 @@ function QuestionModalContent({
           {review ? (
             <Button onClick={onClose} className="w-full rounded-xl">Zurück zum Spielfeld</Button>
           ) : <>
-          {revealed && !isEstimate && players.length > 1 && (
+          {revealed && !isEstimate && players.length > 1 && automaticPlayer === null && (
             <div>
               <p className="mb-2 text-center text-sm text-muted-foreground">Wer bekommt die Punkte?</p>
               <div className="flex flex-wrap justify-center gap-2">
