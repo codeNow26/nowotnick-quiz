@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Crown, RotateCcw, Trophy } from "lucide-react";
 import type { CSSProperties } from "react";
+import { defaultQuestionValue, type QuestionResult } from "@/lib/jeopardy-data";
 
 export interface PlayerStats {
   mainCorrect: number;
@@ -25,6 +26,7 @@ interface GameStatsProps {
   onNewGame: () => void;
   onBackToSelection?: () => void;
   animateCeremony?: boolean;
+  results?: Record<string, QuestionResult>;
 }
 const emptyStats: PlayerStats = {
   mainCorrect: 0, mainWrong: 0, pointsWon: 0, pointsLost: 0,
@@ -35,7 +37,7 @@ const answered = (stat: PlayerStats) => stat.mainCorrect + stat.mainWrong;
 const accuracy = (stat: PlayerStats) => answered(stat) ? stat.mainCorrect / answered(stat) : 0;
 
 export function GameStats({
-  players, stats, onClose, onNewGame, onBackToSelection, animateCeremony = false,
+  players, stats, onClose, onNewGame, onBackToSelection, animateCeremony = false, results = {},
 }: GameStatsProps) {
   const titleRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => { titleRef.current?.focus({ preventScroll: true }); }, []);
@@ -51,17 +53,32 @@ export function GameStats({
     return order(a.rank) - order(b.rank);
   });
   const remaining = standings.filter(player => player.rank > 3);
+  const chosenValues = players.map(() => ({ sum: 0, count: 0 }));
+  for (const [key, result] of Object.entries(results)) {
+    // Older games stored only the player receiving points. Skip unattributed results.
+    const chooser = result.chooserIndex ?? result.playerIndex;
+    if (chooser === null || !Number.isInteger(chooser) || !chosenValues[chooser]) continue;
+    const row = Number(key.split(":")[1]);
+    const value = result.question.value ?? (Number.isInteger(row) && row >= 0 ? defaultQuestionValue(row) : result.value);
+    if (!Number.isFinite(value)) continue;
+    chosenValues[chooser].sum += value;
+    chosenValues[chooser].count += 1;
+  }
+  const riskAverage = (index: number) => {
+    const entry = chosenValues[index];
+    return entry.count > 0 ? entry.sum / entry.count : 0;
+  };
   const awards = [
     { emoji: "🧠", title: "Megamind", value: (s: PlayerStats) => s.mainCorrect, detail: (v: number) => number(v) + " richtige Antworten" },
-    { emoji: "🎯", title: "Scharfschütze", value: (s: PlayerStats) => answered(s) >= 3 ? accuracy(s) : -1, detail: (v: number) => Math.round(v * 100) + " % Trefferquote" },
+    { emoji: "🎲", title: "Risikospieler", value: (_s: PlayerStats, index: number) => riskAverage(index), detail: (v: number) => "Ø " + v.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " Punkte pro gewählter Frage" },
     { emoji: "👑", title: "Thronräuber", value: (s: PlayerStats) => s.leadershipChanges, detail: (v: number) => number(v) + " Führungsübernahmen" },
     { emoji: "💰", title: "Großverdiener", value: (s: PlayerStats) => s.pointsWon, detail: (v: number) => "+" + number(v) + " erspielte Punkte" },
     { emoji: "💀", title: "Loser", value: (s: PlayerStats) => s.pointsLost, detail: (v: number) => "−" + number(v) + " verlorene Punkte" },
     { emoji: "🤡", title: "Narr", value: (s: PlayerStats) => s.mainWrong, detail: (v: number) => number(v) + " falsche Antworten" },
   ].flatMap(award => {
-    const best = Math.max(0, ...standings.map(p => award.value(p.stat)));
+    const best = Math.max(0, ...standings.map(p => award.value(p.stat, p.index)));
     if (best <= 0) return [];
-    return [{ ...award, best, recipients: standings.filter(p => award.value(p.stat) === best) }];
+    return [{ ...award, best, recipients: standings.filter(p => award.value(p.stat, p.index) === best) }];
   });
   const motion = animateCeremony ? "result-animated" : "";
   return (
